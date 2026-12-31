@@ -57,11 +57,9 @@ function Controls() {
       </div>
       <div className="workspace">
         <section>
-          <h2>プレビュー</h2>
           <Screen state={state} />
         </section>
         <section className="panel">
-          <h2>会場の設定</h2>
           <label>
             終了時刻（日本時間）
             <input
@@ -74,7 +72,6 @@ function Controls() {
               }}
             />
           </label>
-          <p>当日の終了時刻を設定すると、テレビに残り時間を表示します。</p>
         </section>
       </div>
     </main>
