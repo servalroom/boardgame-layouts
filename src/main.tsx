@@ -1,3 +1,6 @@
+import type { SetStateAction } from "react";
+import type { Watch } from "./watch.ts";
+import { WatchControls } from "./WatchControls.tsx";
 import { PlaybackContext } from "./Track.tsx";
 import { Player } from "./Player.tsx";
 import type { Playback } from "./music.ts";
@@ -70,6 +73,12 @@ function Controls() {
   useEffect(() => () => channel.close(), [channel]);
   useEffect(() => broadcast(channel, state), [channel, state]);
   const [track, setTrack] = useState<Playback | null>(null);
+  const setWatch = useCallback((update: SetStateAction<Watch | null>) => {
+    setState((previous) => ({
+      ...previous,
+      watch: typeof update === "function" ? update(previous.watch) : update,
+    }));
+  }, []);
   const [music] = useState(() => new BroadcastChannel(`${id}:music`));
   useEffect(() => () => music.close(), [music]);
   useEffect(() => broadcast(music, track), [music, track]);
@@ -94,6 +103,7 @@ function Controls() {
           <label>
             表示モード
             <select
+              disabled={state.watch !== null}
               value={state.director.mode}
               onChange={(e) =>
                 setState({
@@ -141,6 +151,7 @@ function Controls() {
               }}
             />
           </label>
+          <WatchControls watch={state.watch} setWatch={setWatch} />
         </section>
       </Workspace>
     </main>

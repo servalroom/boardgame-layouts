@@ -1,8 +1,10 @@
+import type { Watch } from "./watch.ts";
 import type { Work } from "./catalog.ts";
 import type { DirectorState } from "./director.ts";
 
 export type ScreenState = {
   director: DirectorState;
+  watch: Watch | null;
   games: Work[];
   background: "white" | "scenery" | "covers";
   digits: "flip" | "bold";
@@ -10,6 +12,7 @@ export type ScreenState = {
 export function initialState(now: number): ScreenState {
   return {
     games: [],
+    watch: null,
     background: "white",
     digits: "flip",
     director: { mode: "auto", modeStartedAt: now, endsAt: null, watchingMatchId: null },
