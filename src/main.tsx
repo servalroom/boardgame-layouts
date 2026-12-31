@@ -1,9 +1,10 @@
+import { PlaybackContext } from "./Track.tsx";
 import { Player } from "./Player.tsx";
 import type { Playback } from "./music.ts";
 import { samples } from "./samples.ts";
 import type { Mode } from "./director.ts";
 import type { ScreenState } from "./session.ts";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { endOfSession } from "./director.ts";
 import { Screen } from "./Screen.tsx";
@@ -35,7 +36,9 @@ function Television({ id }: { id: string }) {
   }, [id]);
   return (
     <main className="television">
-      <Screen track={track} state={state} />
+      <PlaybackContext value={track}>
+        <Screen state={state} />
+      </PlaybackContext>
       {!full && (
         <button type="button" onClick={() => document.documentElement.requestFullscreen()}>
           全画面にする
@@ -45,20 +48,28 @@ function Television({ id }: { id: string }) {
   );
 }
 
+function Workspace({ track, children }: { track: Playback | null; children: ReactNode }) {
+  return (
+    <PlaybackContext value={track}>
+      <div className="workspace">{children}</div>
+    </PlaybackContext>
+  );
+}
+
 function Controls() {
   const [id] = useState(() => {
     const value = sessionStorage.getItem("channel") ?? crypto.randomUUID();
     sessionStorage.setItem("channel", value);
     return value;
   });
-  const [track, setTrack] = useState<Playback | null>(null);
   const [state, setState] = useState(() => initialState(Date.now()));
-  const [music] = useState(() => new BroadcastChannel(`${id}:music`));
-  useEffect(() => () => music.close(), [music]);
-  useEffect(() => broadcast(music, track), [music, track]);
   const [channel] = useState(() => new BroadcastChannel(id));
   useEffect(() => () => channel.close(), [channel]);
   useEffect(() => broadcast(channel, state), [channel, state]);
+  const [track, setTrack] = useState<Playback | null>(null);
+  const [music] = useState(() => new BroadcastChannel(`${id}:music`));
+  useEffect(() => () => music.close(), [music]);
+  useEffect(() => broadcast(music, track), [music, track]);
   return (
     <main className="controls">
       <div className="bar">
@@ -70,10 +81,9 @@ function Controls() {
           テレビ画面を開く ↗
         </a>
       </div>
-      <div className="workspace">
+      <Workspace track={track}>
         <section>
-          <h2>プレビュー</h2>
-          <Screen track={track} state={state} />
+          <Screen state={state} />
           <Player onChange={setTrack} />
         </section>
         <section className="panel">
@@ -140,7 +150,7 @@ function Controls() {
             <p>候補を表示するには終了時刻を設定してください。</p>
           ) : null}
         </section>
-      </div>
+      </Workspace>
     </main>
   );
 }

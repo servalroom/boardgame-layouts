@@ -352,6 +352,14 @@ input[type="checkbox"] {
 .row + .row {
   margin-top: 12px;
 }
+.music h2 {
+  font-size: 18px;
+}
+.music p {
+  font-size: 14px;
+  color: #526078;
+  margin-bottom: 0;
+}
 .row h2,
 .music label,
 .music select {
@@ -429,9 +437,6 @@ input[type="checkbox"] {
   }
   .workspace {
     margin-top: 12px;
-  }
-  .workspace > section:first-child > h2 {
-    margin-bottom: 8px;
   }
   .music {
     padding: 8px 14px;

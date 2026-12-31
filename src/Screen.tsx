@@ -1,9 +1,9 @@
-import { timestamp, type Playback } from "./music.ts";
+import { Track } from "./Track.tsx";
 import type { ScreenState } from "./session.ts";
 import { QRCodeSVG } from "qrcode.react";
 import { displayAt } from "./director.ts";
 import { duration, landscape, type Work } from "./catalog.ts";
-import { useEffect, useState } from "react";
+import { memo, useEffect, useState } from "react";
 
 function Clock({ clock, digits }: { clock: string; digits: ScreenState["digits"] }) {
   if (digits === "bold") return <time>{clock}</time>;
@@ -41,7 +41,7 @@ function Feature({ work, index, total }: { work: Work; index: number; total: num
   );
 }
 
-export function Screen({ state, track }: { state: ScreenState; track: Playback | null }) {
+export const Screen = memo(function Screen({ state }: { state: ScreenState }) {
   const [now, setNow] = useState(Date.now);
   useEffect(() => {
     let timer: number;
@@ -125,20 +125,9 @@ export function Screen({ state, track }: { state: ScreenState; track: Playback |
             <QRCodeSVG value="https://game.servalroom.com/" marginSize={4} title="Shelf" />
             ゲーム一覧
           </div>
-          {track && (
-            <div className="track">
-              <div>
-                <span aria-hidden="true">{track.playing ? "♫" : "Ⅱ"}</span>
-                <b>{track.title}</b>
-                <small>
-                  {timestamp(track.elapsed)} / {timestamp(track.duration)}
-                </small>
-              </div>
-              <progress aria-label="再生位置" value={track.elapsed} max={track.duration || 1} />
-            </div>
-          )}
+          <Track />
         </footer>
       </div>
     </div>
   );
-}
+});
