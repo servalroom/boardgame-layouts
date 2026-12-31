@@ -1,8 +1,19 @@
+import type { Work } from "./catalog.ts";
 import type { DirectorState } from "./director.ts";
 
-export type ScreenState = { director: DirectorState };
+export type ScreenState = {
+  director: DirectorState;
+  games: Work[];
+  background: "white" | "scenery" | "covers";
+  digits: "flip" | "bold";
+};
 export function initialState(now: number): ScreenState {
-  return { director: { mode: "auto", modeStartedAt: now, endsAt: null, watchingMatchId: null } };
+  return {
+    games: [],
+    background: "white",
+    digits: "flip",
+    director: { mode: "auto", modeStartedAt: now, endsAt: null, watchingMatchId: null },
+  };
 }
 
 export function broadcast(channel: BroadcastChannel, state: ScreenState) {
