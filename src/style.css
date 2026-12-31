@@ -137,11 +137,9 @@ a:hover {
 header,
 footer {
   font-size: 2.1cqw;
-  border-bottom: 0.14cqw solid #cbd8ef;
 }
-footer {
-  border-bottom: none;
-  border-top: 0.14cqw solid #cbd8ef;
+header {
+  border-bottom: 0.14cqw solid #cbd8ef;
 }
 .center {
   justify-content: space-evenly;
