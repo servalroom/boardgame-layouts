@@ -11,7 +11,7 @@
 
 ## 検証
 
-- `mise install --locked` でツールを揃え、`mise run ci` でテスト、整形チェック、lint を実行する。整形を適用するには `mise run format` を使う。
+- `mise install --locked` と `npm ci` で依存関係を揃え、`mise run ci` でテスト、整形チェック、lint、型チェック、ビルド を実行する。整形を適用するには `mise run format` を使う。
 - 挙動を変更するときは対応するテストを追加・更新する。時刻に依存する処理では境界の直前と到達時を固定時刻で検証する。
 - GitHub Actions の `uses` を変更したら、`mise run lock` でロックファイルを生成し、`gh actions-lock --verify` で検証する。
 

@@ -23,7 +23,7 @@ type Scene =
   | { kind: "suggestions"; gameIds: string[] }
   | { kind: "watch"; matchId: string };
 
-function japanTime(now: number) {
+export function japanTime(now: number) {
   return new Date(now + JST_OFFSET).toISOString();
 }
 
