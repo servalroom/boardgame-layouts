@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { endOfSession } from "./director.ts";
+import { restoreControls, saveEndTime } from "./endTime.ts";
+import { endOfSession, japanTime } from "./director.ts";
 import { Screen } from "./Screen.tsx";
 import { broadcast, subscribe, initialState } from "./session.ts";
 import "./style.css";
@@ -39,7 +40,7 @@ function Controls() {
     sessionStorage.setItem("channel", value);
     return value;
   });
-  const [state, setState] = useState(() => initialState(Date.now()));
+  const [state, setState] = useState(() => restoreControls(sessionStorage, Date.now()));
   const [channel] = useState(() => new BroadcastChannel(id));
   useEffect(() => () => channel.close(), [channel]);
   useEffect(() => broadcast(channel, state), [channel, state]);
@@ -65,8 +66,10 @@ function Controls() {
             終了時刻（日本時間）
             <input
               type="time"
+              defaultValue={state.director.endsAt === null ? "" : japanTime(state.director.endsAt).slice(11, 16)}
               onChange={(e) => {
                 const endsAt = endOfSession(Date.now(), e.currentTarget.value);
+                saveEndTime(sessionStorage, endsAt);
                 setState({ ...state, director: { ...state.director, endsAt } });
               }}
             />
