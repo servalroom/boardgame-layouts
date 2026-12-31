@@ -141,6 +141,10 @@ footer {
 header {
   border-bottom: 0.14cqw solid #cbd8ef;
 }
+.screen:is(.day, .night, .sunset) > header,
+.covers:has(img:not([hidden])) + header {
+  border-bottom: none;
+}
 .center {
   justify-content: space-evenly;
   gap: 3cqw;
