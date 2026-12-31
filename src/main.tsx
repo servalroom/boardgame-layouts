@@ -1,3 +1,4 @@
+import type { SetStateAction } from "react";
 import type { Watch } from "./watch.ts";
 import { WatchControls } from "./WatchControls.tsx";
 import { PlaybackContext } from "./Track.tsx";
@@ -5,10 +6,9 @@ import { Player } from "./Player.tsx";
 import type { Playback } from "./music.ts";
 import { ShelfPanel } from "./ShelfPanel.tsx";
 import type { Work } from "./catalog.ts";
-import { samples } from "./samples.ts";
 import type { Mode } from "./director.ts";
 import type { ScreenState } from "./session.ts";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { restoreControls, saveEndTime } from "./endTime.ts";
 import { endOfSession, japanTime } from "./director.ts";
@@ -68,14 +68,17 @@ function Controls() {
     return value;
   });
   const [state, setState] = useState(() => restoreControls(sessionStorage, Date.now()));
-  const [catalog, setCatalog] = useState<Work[]>([]);
-  const [demo, setDemo] = useState(false);
-  const [watch, setWatch] = useState<Watch | null>(null);
-  const screen = useMemo(() => ({ ...state, watch, games: demo ? samples : catalog }), [state, demo, catalog, watch]);
+  const setCatalog = useCallback((games: Work[]) => setState((previous) => ({ ...previous, games })), []);
   const [channel] = useState(() => new BroadcastChannel(id));
   useEffect(() => () => channel.close(), [channel]);
-  useEffect(() => broadcast(channel, screen), [channel, screen]);
+  useEffect(() => broadcast(channel, state), [channel, state]);
   const [track, setTrack] = useState<Playback | null>(null);
+  const setWatch = useCallback((update: SetStateAction<Watch | null>) => {
+    setState((previous) => ({
+      ...previous,
+      watch: typeof update === "function" ? update(previous.watch) : update,
+    }));
+  }, []);
   const [music] = useState(() => new BroadcastChannel(`${id}:music`));
   useEffect(() => () => music.close(), [music]);
   useEffect(() => broadcast(music, track), [music, track]);
@@ -92,7 +95,7 @@ function Controls() {
       </div>
       <Workspace track={track}>
         <section>
-          <Screen state={screen} />
+          <Screen state={state} />
           <Player onChange={setTrack} />
         </section>
         <section className="panel">
@@ -100,7 +103,7 @@ function Controls() {
           <label>
             表示モード
             <select
-              disabled={watch !== null}
+              disabled={state.watch !== null}
               value={state.director.mode}
               onChange={(e) =>
                 setState({
@@ -137,10 +140,6 @@ function Controls() {
             </select>
           </label>
           <label>
-            <input type="checkbox" checked={demo} onChange={(e) => setDemo(e.target.checked)} />
-            架空の作品で試す
-          </label>
-          <label>
             終了時刻（日本時間）
             <input
               type="time"
@@ -152,7 +151,7 @@ function Controls() {
               }}
             />
           </label>
-          <WatchControls watch={watch} setWatch={setWatch} />
+          <WatchControls watch={state.watch} setWatch={setWatch} />
         </section>
       </Workspace>
     </main>
