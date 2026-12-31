@@ -6,7 +6,8 @@ import type { Mode } from "./director.ts";
 import type { ScreenState } from "./session.ts";
 import { useEffect, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
-import { endOfSession } from "./director.ts";
+import { restoreControls, saveEndTime } from "./endTime.ts";
+import { endOfSession, japanTime } from "./director.ts";
 import { Screen } from "./Screen.tsx";
 import { broadcast, subscribe, initialState } from "./session.ts";
 import "./style.css";
@@ -62,7 +63,7 @@ function Controls() {
     sessionStorage.setItem("channel", value);
     return value;
   });
-  const [state, setState] = useState(() => initialState(Date.now()));
+  const [state, setState] = useState(() => restoreControls(sessionStorage, Date.now()));
   const [channel] = useState(() => new BroadcastChannel(id));
   useEffect(() => () => channel.close(), [channel]);
   useEffect(() => broadcast(channel, state), [channel, state]);
@@ -87,7 +88,6 @@ function Controls() {
           <Player onChange={setTrack} />
         </section>
         <section className="panel">
-          <h2>会場の設定</h2>
           <label>
             表示モード
             <select
@@ -104,16 +104,6 @@ function Controls() {
               <option value="clock">大時計</option>
               <option value="suggestions">あと一戦</option>
             </select>
-          </label>
-          <label>
-            終了時刻（日本時間）
-            <input
-              type="time"
-              onChange={(e) => {
-                const endsAt = endOfSession(Date.now(), e.currentTarget.value);
-                setState({ ...state, director: { ...state.director, endsAt } });
-              }}
-            />
           </label>
           <label>
             時計
@@ -144,11 +134,18 @@ function Controls() {
             />
             架空の作品で試す
           </label>
-          {!state.games.length ? (
-            <p>作品がないため大時計を表示します。</p>
-          ) : state.director.mode === "suggestions" && state.director.endsAt === null ? (
-            <p>候補を表示するには終了時刻を設定してください。</p>
-          ) : null}
+          <label>
+            終了時刻（日本時間）
+            <input
+              type="time"
+              defaultValue={state.director.endsAt === null ? "" : japanTime(state.director.endsAt).slice(11, 16)}
+              onChange={(e) => {
+                const endsAt = endOfSession(Date.now(), e.currentTarget.value);
+                saveEndTime(sessionStorage, endsAt);
+                setState({ ...state, director: { ...state.director, endsAt } });
+              }}
+            />
+          </label>
         </section>
       </Workspace>
     </main>
