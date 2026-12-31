@@ -1,6 +1,44 @@
-import { useEffect, useState } from "react";
-import { displayAt } from "./director.ts";
 import type { ScreenState } from "./session.ts";
+import { QRCodeSVG } from "qrcode.react";
+import { displayAt } from "./director.ts";
+import { duration, landscape, type Work } from "./catalog.ts";
+import { useEffect, useState } from "react";
+
+function Clock({ clock, digits }: { clock: string; digits: ScreenState["digits"] }) {
+  if (digits === "bold") return <time>{clock}</time>;
+  return (
+    <time className="flip" dateTime={clock}>
+      <span>{clock[0]}</span>
+      <span>{clock[1]}</span>
+      <b>:</b>
+      <span>{clock[3]}</span>
+      <span>{clock[4]}</span>
+    </time>
+  );
+}
+function Feature({ work, index, total }: { work: Work; index: number; total: number }) {
+  return (
+    <div className="center feature">
+      {work.cover && (
+        <img
+          key={work.cover}
+          src={work.cover}
+          alt=""
+          onError={(e) => {
+            e.currentTarget.hidden = true;
+          }}
+        />
+      )}
+      <div>
+        <small>
+          {index + 1} / {total}
+        </small>
+        <h2>{work.title}</h2>
+        {[work.players, duration(work)].filter(Boolean).join("　")}
+      </div>
+    </div>
+  );
+}
 
 export function Screen({ state }: { state: ScreenState }) {
   const [now, setNow] = useState(Date.now);
@@ -13,26 +51,71 @@ export function Screen({ state }: { state: ScreenState }) {
       document.removeEventListener("visibilitychange", tick);
     };
   }, []);
-  const { clock, remainingMinutes } = displayAt(state.director, [], now);
+
+  const { games, director, background, digits } = state;
+  const { clock, remainingMinutes, scene } = displayAt(director, games, now);
+  const candidates =
+    scene.kind === "suggestions" ? scene.gameIds.flatMap((id) => games.find((game) => game.id === id) ?? []) : [];
+  const covers = background === "covers" ? games.filter((g) => g.cover).slice(0, 8) : [];
   return (
     <div className="frame">
-      <div className="screen">
+      <div className={`screen ${background === "scenery" ? landscape(clock) : ""}`}>
+        {covers.length > 0 && (
+          <div className="covers">
+            {covers.map((game) => (
+              <img
+                key={game.id}
+                src={game.cover}
+                alt=""
+                onError={(e) => {
+                  e.currentTarget.hidden = true;
+                }}
+              />
+            ))}
+          </div>
+        )}
         <header>
-          <span className="die" aria-hidden="true"></span>
+          <span className="die" aria-hidden="true" />
           さーばるボドゲ部
-        </header>
-        <div className="center">
-          <time>{clock}</time>
-          {remainingMinutes !== null && (
-            <aside>
-              残り
-              <div>
-                <strong>{remainingMinutes}</strong> 分
-              </div>
-            </aside>
+          {scene.kind === "showcase" && (
+            <div className="stamp">
+              {remainingMinutes !== null && <small>残り {remainingMinutes} 分</small>}
+              {clock}
+            </div>
           )}
-        </div>
-        <footer />
+        </header>
+        {scene.kind === "showcase" ? (
+          <Feature work={games[scene.index]} index={scene.index} total={games.length} />
+        ) : (
+          <div className="center">
+            <Clock clock={clock} digits={digits} />
+            {remainingMinutes !== null && (
+              <aside>
+                残り
+                <div>
+                  <strong>{remainingMinutes}</strong> 分
+                </div>
+                {candidates.length > 0 && (
+                  <div className="choices">
+                    今から遊べるゲーム候補
+                    {candidates.map((game) => (
+                      <div key={game.id}>
+                        <span>{game.title}</span>
+                        {game.playTimeMax}分
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </aside>
+            )}
+          </div>
+        )}
+        <footer>
+          <div className="qr">
+            <QRCodeSVG value="https://game.servalroom.com/" marginSize={4} title="Shelf" />
+            ゲーム一覧
+          </div>
+        </footer>
       </div>
     </div>
   );

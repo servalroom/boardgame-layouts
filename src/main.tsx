@@ -1,3 +1,6 @@
+import { samples } from "./samples.ts";
+import type { Mode } from "./director.ts";
+import type { ScreenState } from "./session.ts";
 import { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { endOfSession } from "./director.ts";
@@ -62,6 +65,23 @@ function Controls() {
         <section className="panel">
           <h2>会場の設定</h2>
           <label>
+            表示モード
+            <select
+              value={state.director.mode}
+              onChange={(e) =>
+                setState({
+                  ...state,
+                  director: { ...state.director, mode: e.target.value as Mode, modeStartedAt: Date.now() },
+                })
+              }
+            >
+              <option value="auto">自動</option>
+              <option value="showcase">作品紹介</option>
+              <option value="clock">大時計</option>
+              <option value="suggestions">あと一戦</option>
+            </select>
+          </label>
+          <label>
             終了時刻（日本時間）
             <input
               type="time"
@@ -71,7 +91,40 @@ function Controls() {
               }}
             />
           </label>
-          <p>当日の終了時刻を設定すると、テレビに残り時間を表示します。</p>
+          <label>
+            時計
+            <select
+              value={state.digits}
+              onChange={(e) => setState({ ...state, digits: e.target.value as ScreenState["digits"] })}
+            >
+              <option value="flip">フリップ</option>
+              <option value="bold">太字</option>
+            </select>
+          </label>
+          <label>
+            背景
+            <select
+              value={state.background}
+              onChange={(e) => setState({ ...state, background: e.target.value as ScreenState["background"] })}
+            >
+              <option value="white">白地</option>
+              <option value="scenery">時間帯の風景</option>
+              <option value="covers">箱絵</option>
+            </select>
+          </label>
+          <label>
+            <input
+              type="checkbox"
+              checked={state.games === samples}
+              onChange={(e) => setState({ ...state, games: e.target.checked ? samples : [] })}
+            />
+            架空の作品で試す
+          </label>
+          {!state.games.length ? (
+            <p>作品がないため大時計を表示します。</p>
+          ) : state.director.mode === "suggestions" && state.director.endsAt === null ? (
+            <p>候補を表示するには終了時刻を設定してください。</p>
+          ) : null}
         </section>
       </div>
     </main>

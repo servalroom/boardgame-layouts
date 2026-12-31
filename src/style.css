@@ -135,7 +135,11 @@ a:hover {
 .screen {
   height: 56.25cqw;
   display: grid;
-  grid-template-rows: 9cqw 1fr 12cqw;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: 9cqw minmax(0, 1fr) 12cqw;
   background: #fafbfd;
   padding: 0 4.5cqw;
   font-weight: bold;
@@ -163,8 +167,9 @@ aside {
   border-radius: 1.6cqw;
   padding: 2.3cqw;
   color: #123caf;
-  font-size: 2.4cqw;
-  min-width: 30cqw;
+  width: 37.5cqw;
+  font-size: 2cqw;
+  flex: none;
 }
 strong {
   font-size: 7cqw;
@@ -183,4 +188,151 @@ strong {
   box-shadow:
     -0.37em -0.37em white,
     0.37em 0.37em white;
+}
+.panel label {
+  display: block;
+  margin-top: 16px;
+}
+input[type="checkbox"] {
+  display: inline-block;
+  width: 18px;
+  height: 18px;
+  vertical-align: middle;
+  margin: 0 8px 0 0;
+  accent-color: var(--blue);
+}
+.flip {
+  display: flex;
+  align-items: center;
+  gap: 0.65cqw;
+  font-size: 13cqw;
+  letter-spacing: 0;
+  color: #263750;
+}
+.flip span {
+  display: grid;
+  place-items: center;
+  background: linear-gradient(#263750 49%, #101e30 49% 51%, #17273f 51%);
+  color: white;
+  width: 10.5cqw;
+  height: 17cqw;
+  border-radius: 1cqw;
+  box-shadow:
+    0 0.45cqw #101e30,
+    0 0.9cqw 1.4cqw #11245520;
+}
+.flip b {
+  font-size: 8cqw;
+}
+.choices {
+  border-top: 0.12cqw solid #afc3f0;
+  padding-top: 1cqw;
+  margin-top: 1.4cqw;
+  font-size: 1.55cqw;
+  font-weight: 400;
+}
+.choices div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1cqw;
+  margin-top: 1cqw;
+  font-size: 1.84cqw;
+  font-weight: bold;
+  color: #10295a;
+  white-space: nowrap;
+}
+.choices span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.qr {
+  display: grid;
+  width: 8.5cqw;
+  background: var(--blue);
+  color: white;
+  text-align: center;
+  border: 0.12cqw solid var(--blue);
+  border-radius: 0.36cqw;
+  overflow: hidden;
+  font-size: 1.15cqw;
+  line-height: 1.65;
+}
+.qr svg {
+  width: 100%;
+  height: auto;
+}
+.stamp {
+  margin-left: auto;
+  font-size: 4.6cqw;
+}
+.stamp small {
+  font-size: 2.25cqw;
+  color: var(--blue);
+  margin-right: 2cqw;
+}
+.feature {
+  justify-content: center;
+  gap: 5cqw;
+  font-size: 2.6cqw;
+}
+.feature img {
+  max-height: 29cqw;
+  max-width: 34cqw;
+  box-shadow: 0 1cqw 1.7cqw #0b254333;
+}
+.feature div {
+  min-width: 0;
+  width: 51cqw;
+}
+.feature small {
+  color: var(--blue);
+}
+.feature h2 {
+  font-size: 4.2cqw;
+  line-height: 1.26;
+  margin: 1cqw 0 2cqw;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+.covers,
+.screen:is(.day, .night, .sunset)::before {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+.covers {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0.12;
+  transform: rotate(-12deg);
+}
+.covers img {
+  height: 95%;
+  max-width: 44%;
+  object-fit: cover;
+}
+.day {
+  --sky: #c5e5fb;
+  --ridge: #74b7a7;
+}
+.sunset {
+  --sky: #ffd2b4;
+  --ridge: #b4869e;
+}
+.night {
+  --sky: #a7b4e2;
+  --ridge: #647dbe;
+}
+.screen:is(.day, .night, .sunset)::before {
+  content: "";
+  background:
+    radial-gradient(circle at 82% 21%, #fffce4 0 5%, transparent 5.2%),
+    linear-gradient(160deg, transparent 68%, color-mix(in srgb, var(--ridge) 48%, white) 68.2%),
+    linear-gradient(208deg, transparent 70%, color-mix(in srgb, var(--ridge) 35%, white) 70.2%),
+    linear-gradient(var(--sky), white 80%);
 }
