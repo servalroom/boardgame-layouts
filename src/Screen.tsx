@@ -44,11 +44,20 @@ function Feature({ work, index, total }: { work: Work; index: number; total: num
 export function Screen({ state, track }: { state: ScreenState; track: Playback | null }) {
   const [now, setNow] = useState(Date.now);
   useEffect(() => {
-    const tick = () => setNow(Date.now());
-    const timer = setInterval(tick, 1000);
+    let timer: number;
+    const tick = () => {
+      window.clearTimeout(timer);
+      const current = Date.now();
+      setNow(current);
+      // 別々の時刻に開いた画面でも次の秒境界で描画を揃える。
+      timer = window.setTimeout(tick, 1000 - (current % 1000));
+    };
+    tick();
+    window.addEventListener("pageshow", tick);
     document.addEventListener("visibilitychange", tick);
     return () => {
-      clearInterval(timer);
+      window.clearTimeout(timer);
+      window.removeEventListener("pageshow", tick);
       document.removeEventListener("visibilitychange", tick);
     };
   }, []);
