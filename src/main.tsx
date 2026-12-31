@@ -1,3 +1,5 @@
+import type { Watch } from "./watch.ts";
+import { WatchControls } from "./WatchControls.tsx";
 import { PlaybackContext } from "./Track.tsx";
 import { Player } from "./Player.tsx";
 import type { Playback } from "./music.ts";
@@ -68,7 +70,8 @@ function Controls() {
   const [state, setState] = useState(() => restoreControls(sessionStorage, Date.now()));
   const [catalog, setCatalog] = useState<Work[]>([]);
   const [demo, setDemo] = useState(false);
-  const screen = useMemo(() => ({ ...state, games: demo ? samples : catalog }), [state, demo, catalog]);
+  const [watch, setWatch] = useState<Watch | null>(null);
+  const screen = useMemo(() => ({ ...state, watch, games: demo ? samples : catalog }), [state, demo, catalog, watch]);
   const [channel] = useState(() => new BroadcastChannel(id));
   useEffect(() => () => channel.close(), [channel]);
   useEffect(() => broadcast(channel, screen), [channel, screen]);
@@ -97,6 +100,7 @@ function Controls() {
           <label>
             表示モード
             <select
+              disabled={watch !== null}
               value={state.director.mode}
               onChange={(e) =>
                 setState({
@@ -148,6 +152,7 @@ function Controls() {
               }}
             />
           </label>
+          <WatchControls watch={watch} setWatch={setWatch} />
         </section>
       </Workspace>
     </main>

@@ -1,4 +1,6 @@
-import { gameLink } from "./shelf.ts";
+import { Scoreboard } from "./Scoreboard.tsx";
+import { visibleMatch } from "./watch.ts";
+import { gameLink, shelf } from "./shelf.ts";
 import { Track } from "./Track.tsx";
 import type { ScreenState } from "./session.ts";
 import { QRCodeSVG } from "qrcode.react";
@@ -64,8 +66,15 @@ export const Screen = memo(function Screen({ state }: { state: ScreenState }) {
   }, []);
 
   const { games, director, background, digits } = state;
-  const { clock, remainingMinutes, scene } = displayAt(director, games, now);
-  const link = gameLink(scene, games, director.endsAt, now);
+  const match = visibleMatch(state.watch, now);
+  const { clock, remainingMinutes, scene } = displayAt(
+    state.watch ? { ...director, mode: "clock", watchingMatchId: match?.matchId ?? null } : director,
+    games,
+    now,
+  );
+  const link = match
+    ? { label: "卓に参加", url: `${shelf}/score/rooms/${match.roomId}` }
+    : gameLink(scene, games, director.endsAt, now);
   const candidates =
     scene.kind === "suggestions" ? scene.gameIds.flatMap((id) => games.find((game) => game.id === id) ?? []) : [];
   const covers = background === "covers" ? games.filter((g) => g.cover).slice(0, 8) : [];
@@ -89,14 +98,16 @@ export const Screen = memo(function Screen({ state }: { state: ScreenState }) {
         <header>
           <span className="die" aria-hidden="true" />
           さーばるボドゲ部
-          {scene.kind === "showcase" && (
+          {(scene.kind === "showcase" || match) && (
             <div className="stamp">
               {remainingMinutes !== null && <small>残り {remainingMinutes} 分</small>}
               {clock}
             </div>
           )}
         </header>
-        {scene.kind === "showcase" ? (
+        {match ? (
+          <Scoreboard match={match} now={now} />
+        ) : scene.kind === "showcase" ? (
           <Feature work={games[scene.index]} index={scene.index} total={games.length} />
         ) : (
           <div className="center">
@@ -123,10 +134,12 @@ export const Screen = memo(function Screen({ state }: { state: ScreenState }) {
           </div>
         )}
         <footer>
-          <div className="qr">
-            <QRCodeSVG value={link.url} marginSize={4} title={link.label} />
-            {link.label}
-          </div>
+          {(!match || state.watch?.showQR) && (
+            <div className="qr">
+              <QRCodeSVG value={link.url} marginSize={4} title={link.label} />
+              {link.label}
+            </div>
+          )}
           <Track />
         </footer>
       </div>

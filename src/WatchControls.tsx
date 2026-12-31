@@ -1,0 +1,107 @@
+import { useEffect, useState } from "react";
+import { requestShelf, ShelfError } from "./shelf.ts";
+import { followMatch, rooms, type Room, type Watch } from "./watch.ts";
+import type { Dispatch, SetStateAction } from "react";
+
+export function WatchControls({
+  watch,
+  setWatch,
+}: {
+  watch: Watch | null;
+  setWatch: Dispatch<SetStateAction<Watch | null>>;
+}) {
+  const [choices, setChoices] = useState<Room[]>([]);
+  const [target, setTarget] = useState<Room | null>(null);
+  const [status, setStatus] = useState("");
+  const [loading, setLoading] = useState(false);
+  async function list() {
+    setLoading(true);
+    setChoices([]);
+    setStatus("");
+    try {
+      const data = rooms.parse(await requestShelf("/rooms", new AbortController().signal));
+      setChoices(data);
+      if (!data.length) setStatus("観戦できる対戦はありません");
+    } catch (error) {
+      setStatus(
+        error instanceof ShelfError && error.status === 401
+          ? "Shelf にログインしてください"
+          : "対戦を取得できませんでした",
+      );
+    } finally {
+      setLoading(false);
+    }
+  }
+  useEffect(() => {
+    if (!target) return;
+    return followMatch(
+      target,
+      (snapshot) => setWatch((previous) => previous && { ...previous, snapshot }),
+      (message) => {
+        setTarget(null);
+        setWatch(null);
+        setStatus(message);
+      },
+    );
+  }, [target, setWatch]);
+
+  return (
+    <div className="watch-controls">
+      {watch ? (
+        <>
+          <div className="row">
+            <b>{watch.snapshot ? "観戦中" : "接続を確認中…"}</b>
+            <button
+              type="button"
+              onClick={() => {
+                setTarget(null);
+                setWatch(null);
+              }}
+            >
+              観戦を終了
+            </button>
+          </div>
+          <label>
+            <input
+              type="checkbox"
+              checked={watch.showQR}
+              onChange={(e) => setWatch({ ...watch, showQR: e.target.checked })}
+            />
+            参加用 QR を表示
+          </label>
+        </>
+      ) : (
+        <>
+          <button type="button" disabled={loading} onClick={list}>
+            {loading ? "取得中…" : choices.length ? "対戦を再取得" : "観戦する対戦を選ぶ"}
+          </button>
+          {choices.length > 0 && (
+            <label>
+              観戦する対戦
+              <select
+                defaultValue=""
+                onChange={(e) => {
+                  const selected = choices.find((item) => item.matchId === e.target.value);
+                  if (!selected) return;
+                  setChoices([]);
+                  setTarget(selected);
+                  setWatch({ snapshot: null, showQR: true });
+                }}
+              >
+                <option value="" disabled>
+                  対戦を選択
+                </option>
+                {choices.map((item) => (
+                  <option key={item.matchId} value={item.matchId}>
+                    {item.roomName} / {item.title}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          {status && <p role="status">{status}</p>}
+        </>
+      )}
+    </div>
+  );
+}
