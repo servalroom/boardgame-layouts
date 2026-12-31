@@ -15,7 +15,13 @@ run = "biome format ."
 run = "biome lint --error-on-warnings ."
 
 [tasks.ci]
-depends = ["test", "format-check", "lint"]
+depends = ["test", "format-check", "lint", "build"]
 
 [tasks.lock]
 run = "gh actions-lock"
+
+[tasks.dev]
+run = "npm run dev"
+
+[tasks.build]
+run = "npm run build"
