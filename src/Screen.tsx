@@ -1,3 +1,4 @@
+import { gameLink } from "./shelf.ts";
 import { Track } from "./Track.tsx";
 import type { ScreenState } from "./session.ts";
 import { QRCodeSVG } from "qrcode.react";
@@ -20,20 +21,24 @@ function Clock({ clock, digits }: { clock: string; digits: ScreenState["digits"]
 function Feature({ work, index, total }: { work: Work; index: number; total: number }) {
   return (
     <div className="center feature">
-      {work.cover && (
-        <img
-          key={work.cover}
-          src={work.cover}
-          alt=""
-          onError={(e) => {
-            e.currentTarget.hidden = true;
-          }}
-        />
-      )}
+      <span className="box-art" aria-hidden="true">
+        {work.cover && (
+          <img
+            key={work.cover}
+            src={work.cover}
+            alt=""
+            hidden
+            onLoad={(e) => {
+              e.currentTarget.hidden = false;
+            }}
+          />
+        )}
+        <span className="die" />
+      </span>
+      <small>
+        {index + 1} / {total}
+      </small>
       <div>
-        <small>
-          {index + 1} / {total}
-        </small>
         <h2>{work.title}</h2>
         {[work.players, duration(work)].filter(Boolean).join("　")}
       </div>
@@ -64,6 +69,7 @@ export const Screen = memo(function Screen({ state }: { state: ScreenState }) {
 
   const { games, director, background, digits } = state;
   const { clock, remainingMinutes, scene } = displayAt(director, games, now);
+  const link = gameLink(scene, games, director.endsAt, now);
   const candidates =
     scene.kind === "suggestions" ? scene.gameIds.flatMap((id) => games.find((game) => game.id === id) ?? []) : [];
   const covers = background === "covers" ? games.filter((g) => g.cover).slice(0, 8) : [];
@@ -122,8 +128,8 @@ export const Screen = memo(function Screen({ state }: { state: ScreenState }) {
         )}
         <footer>
           <div className="qr">
-            <QRCodeSVG value="https://game.servalroom.com/" marginSize={4} title="Shelf" />
-            ゲーム一覧
+            <QRCodeSVG value={link.url} marginSize={4} title={link.label} />
+            {link.label}
           </div>
           <Track />
         </footer>

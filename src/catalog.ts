@@ -5,6 +5,7 @@ export type Work = Game & {
   players?: string;
   playTimeMin?: number;
   cover?: string;
+  detail?: string;
 };
 
 export function duration(game: Work) {

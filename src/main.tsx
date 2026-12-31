@@ -1,10 +1,11 @@
 import { PlaybackContext } from "./Track.tsx";
 import { Player } from "./Player.tsx";
 import type { Playback } from "./music.ts";
-import { samples } from "./samples.ts";
+import { ShelfPanel } from "./ShelfPanel.tsx";
+import type { Work } from "./catalog.ts";
 import type { Mode } from "./director.ts";
 import type { ScreenState } from "./session.ts";
-import { useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { restoreControls, saveEndTime } from "./endTime.ts";
 import { endOfSession, japanTime } from "./director.ts";
@@ -64,6 +65,7 @@ function Controls() {
     return value;
   });
   const [state, setState] = useState(() => restoreControls(sessionStorage, Date.now()));
+  const setCatalog = useCallback((games: Work[]) => setState((previous) => ({ ...previous, games })), []);
   const [channel] = useState(() => new BroadcastChannel(id));
   useEffect(() => () => channel.close(), [channel]);
   useEffect(() => broadcast(channel, state), [channel, state]);
@@ -88,6 +90,7 @@ function Controls() {
           <Player onChange={setTrack} />
         </section>
         <section className="panel">
+          <ShelfPanel onLoad={setCatalog} />
           <label>
             表示モード
             <select
@@ -125,14 +128,6 @@ function Controls() {
               <option value="scenery">時間帯の風景</option>
               <option value="covers">箱絵</option>
             </select>
-          </label>
-          <label>
-            <input
-              type="checkbox"
-              checked={state.games === samples}
-              onChange={(e) => setState({ ...state, games: e.target.checked ? samples : [] })}
-            />
-            架空の作品で試す
           </label>
           <label>
             終了時刻（日本時間）
