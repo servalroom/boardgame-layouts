@@ -181,7 +181,7 @@ strong {
 .panel label {
   display: block;
 }
-.panel label + label {
+.panel > :where(label + label) {
   margin-top: 16px;
 }
 input[type="checkbox"] {
