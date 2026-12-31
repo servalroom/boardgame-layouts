@@ -1,7 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { parseGames, gameLink, shelf, requestShelf, ShelfError } from "../src/shelf.ts";
-import { samples } from "../src/samples.ts";
 
 const id = crypto.randomUUID();
 const game = {
@@ -36,11 +35,11 @@ test("詳細は作品に対応し、候補リンクの分数は切り捨てる",
   const games = parseGames([game]);
   const feature = { kind: "showcase", index: 0 } as const;
   assert.equal(gameLink(feature, games, null, 0).url, `${shelf}/games/${id}`);
-  assert.equal(gameLink(feature, samples, null, 0).url, `${shelf}/`);
+  assert.equal(gameLink(feature, [], null, 0).url, `${shelf}/`);
   const scene = { kind: "suggestions" as const, gameIds: [id] };
   assert.equal(gameLink(scene, games, 48 * 60000, 0).url, `${shelf}/?maxMinutes=48`);
   assert.equal(gameLink(scene, games, 48 * 60000, 1).url, `${shelf}/?maxMinutes=47`);
-  assert.equal(gameLink(scene, samples, 48 * 60000, 1).label, "ゲーム一覧");
+  assert.equal(gameLink(scene, [], 48 * 60000, 1).label, "ゲーム一覧");
 });
 
 test("認証情報付きで Shelf の JSON を取得する", async (t) => {

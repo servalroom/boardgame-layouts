@@ -21,20 +21,24 @@ function Clock({ clock, digits }: { clock: string; digits: ScreenState["digits"]
 function Feature({ work, index, total }: { work: Work; index: number; total: number }) {
   return (
     <div className="center feature">
-      {work.cover && (
-        <img
-          key={work.cover}
-          src={work.cover}
-          alt=""
-          onError={(e) => {
-            e.currentTarget.hidden = true;
-          }}
-        />
-      )}
+      <span className="box-art" aria-hidden="true">
+        {work.cover && (
+          <img
+            key={work.cover}
+            src={work.cover}
+            alt=""
+            hidden
+            onLoad={(e) => {
+              e.currentTarget.hidden = false;
+            }}
+          />
+        )}
+        <span className="die" />
+      </span>
+      <small>
+        {index + 1} / {total}
+      </small>
       <div>
-        <small>
-          {index + 1} / {total}
-        </small>
         <h2>{work.title}</h2>
         {[work.players, duration(work)].filter(Boolean).join("　")}
       </div>
