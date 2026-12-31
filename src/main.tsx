@@ -1,3 +1,5 @@
+import { Player } from "./Player.tsx";
+import type { Playback } from "./music.ts";
 import { samples } from "./samples.ts";
 import type { Mode } from "./director.ts";
 import type { ScreenState } from "./session.ts";
@@ -9,24 +11,31 @@ import { broadcast, subscribe, initialState } from "./session.ts";
 import "./style.css";
 
 function Television({ id }: { id: string }) {
+  const [track, setTrack] = useState<Playback | null>(null);
   const [state, setState] = useState(() => initialState(Date.now()));
   const [full, setFull] = useState(false);
   useEffect(() => {
     const channel = new BroadcastChannel(id);
-    subscribe(channel, setState);
-    const refresh = () => channel.postMessage("ready");
+    subscribe<ScreenState>(channel, setState);
+    const music = new BroadcastChannel(`${id}:music`);
+    subscribe<Playback | null>(music, setTrack);
+    const refresh = () => {
+      channel.postMessage("ready");
+      music.postMessage("ready");
+    };
     const change = () => setFull(Boolean(document.fullscreenElement));
     window.addEventListener("pageshow", refresh);
     document.addEventListener("fullscreenchange", change);
     return () => {
       channel.close();
+      music.close();
       window.removeEventListener("pageshow", refresh);
       document.removeEventListener("fullscreenchange", change);
     };
   }, [id]);
   return (
     <main className="television">
-      <Screen state={state} />
+      <Screen track={track} state={state} />
       {!full && (
         <button type="button" onClick={() => document.documentElement.requestFullscreen()}>
           全画面にする
@@ -42,7 +51,11 @@ function Controls() {
     sessionStorage.setItem("channel", value);
     return value;
   });
+  const [track, setTrack] = useState<Playback | null>(null);
   const [state, setState] = useState(() => initialState(Date.now()));
+  const [music] = useState(() => new BroadcastChannel(`${id}:music`));
+  useEffect(() => () => music.close(), [music]);
+  useEffect(() => broadcast(music, track), [music, track]);
   const [channel] = useState(() => new BroadcastChannel(id));
   useEffect(() => () => channel.close(), [channel]);
   useEffect(() => broadcast(channel, state), [channel, state]);
@@ -60,7 +73,8 @@ function Controls() {
       <div className="workspace">
         <section>
           <h2>プレビュー</h2>
-          <Screen state={state} />
+          <Screen track={track} state={state} />
+          <Player onChange={setTrack} />
         </section>
         <section className="panel">
           <h2>会場の設定</h2>

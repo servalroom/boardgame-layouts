@@ -16,7 +16,7 @@ export function initialState(now: number): ScreenState {
   };
 }
 
-export function broadcast(channel: BroadcastChannel, state: ScreenState) {
+export function broadcast<T>(channel: BroadcastChannel, state: T) {
   const send = () => channel.postMessage(state);
   channel.onmessage = ({ data }) => {
     if (data === "ready") send();
@@ -24,7 +24,7 @@ export function broadcast(channel: BroadcastChannel, state: ScreenState) {
   send();
 }
 
-export function subscribe(channel: BroadcastChannel, receive: (state: ScreenState) => void) {
+export function subscribe<T>(channel: BroadcastChannel, receive: (state: T) => void) {
   channel.onmessage = ({ data }) => {
     if (data !== "ready") receive(data);
   };
