@@ -1,0 +1,8 @@
+[tools]
+node = "26.15.1"
+
+[tasks.ci]
+run = "node --test tests/*.test.ts"
+
+[tasks.lock]
+run = "gh actions-lock"
