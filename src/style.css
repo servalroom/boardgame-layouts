@@ -442,3 +442,27 @@ input[type="checkbox"] {
     padding: 6px 10px;
   }
 }
+.shelf {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  margin-bottom: 18px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid #dce3ef;
+}
+.shelf a {
+  background: none;
+  color: var(--blue);
+  padding: 0;
+  border: 0;
+  white-space: nowrap;
+}
+.shelf button {
+  margin-left: auto;
+  white-space: nowrap;
+  padding: 6px 10px;
+}
+.shelf span {
+  color: #526078;
+}

@@ -1,10 +1,12 @@
 import { PlaybackContext } from "./Track.tsx";
 import { Player } from "./Player.tsx";
 import type { Playback } from "./music.ts";
+import { ShelfPanel } from "./ShelfPanel.tsx";
+import type { Work } from "./catalog.ts";
 import { samples } from "./samples.ts";
 import type { Mode } from "./director.ts";
 import type { ScreenState } from "./session.ts";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { restoreControls, saveEndTime } from "./endTime.ts";
 import { endOfSession, japanTime } from "./director.ts";
@@ -64,9 +66,12 @@ function Controls() {
     return value;
   });
   const [state, setState] = useState(() => restoreControls(sessionStorage, Date.now()));
+  const [catalog, setCatalog] = useState<Work[]>([]);
+  const [demo, setDemo] = useState(false);
+  const screen = useMemo(() => ({ ...state, games: demo ? samples : catalog }), [state, demo, catalog]);
   const [channel] = useState(() => new BroadcastChannel(id));
   useEffect(() => () => channel.close(), [channel]);
-  useEffect(() => broadcast(channel, state), [channel, state]);
+  useEffect(() => broadcast(channel, screen), [channel, screen]);
   const [track, setTrack] = useState<Playback | null>(null);
   const [music] = useState(() => new BroadcastChannel(`${id}:music`));
   useEffect(() => () => music.close(), [music]);
@@ -84,10 +89,11 @@ function Controls() {
       </div>
       <Workspace track={track}>
         <section>
-          <Screen state={state} />
+          <Screen state={screen} />
           <Player onChange={setTrack} />
         </section>
         <section className="panel">
+          <ShelfPanel onLoad={setCatalog} />
           <label>
             表示モード
             <select
@@ -127,11 +133,7 @@ function Controls() {
             </select>
           </label>
           <label>
-            <input
-              type="checkbox"
-              checked={state.games === samples}
-              onChange={(e) => setState({ ...state, games: e.target.checked ? samples : [] })}
-            />
+            <input type="checkbox" checked={demo} onChange={(e) => setDemo(e.target.checked)} />
             架空の作品で試す
           </label>
           <label>
