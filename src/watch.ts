@@ -115,7 +115,8 @@ export function followMatch(target: Room, update: (value: Snapshot | null) => vo
     ws.onclose = () => {
       if (stopped || socket !== ws) return;
       socket = undefined;
-      invalidate();
+      update(null);
+      // 再接続より時間のかかる GET も中断せず、完了後に再確認する。
       // WebSocket の接続失敗時も GET で 410 と一時的な通信断を区別する。
       void refresh();
       retry = window.setTimeout(connect, 5000);

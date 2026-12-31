@@ -9,8 +9,10 @@ const data = { ...room, players: [], live: false, low: false, gameRound: 1, vers
 test("観戦の更新と解除", async (t) => {
   let poll: () => void;
   let socket: Socket;
+  let reconnect: () => void;
   let response: () => Promise<Response> = async () => Response.json(data);
   class Socket {
+    onclose?: () => void;
     onmessage?: (event: { data: string }) => void;
     closed = false;
     constructor() {
@@ -30,6 +32,11 @@ test("観戦の更新と解除", async (t) => {
       return 1;
     },
     clearInterval() {},
+    setTimeout(fn: () => void, ms: number) {
+      assert.equal(ms, 5000);
+      reconnect = fn;
+      return 2;
+    },
     clearTimeout,
   });
   const stubs = {
@@ -72,6 +79,23 @@ test("観戦の更新と解除", async (t) => {
   browser.dispatchEvent(new Event("online"));
   await flush();
   assert.equal(values.at(-1)?.match.version, 3);
+  // WebSocket の再接続に失敗しても進行中の GET は完了できる。
+  const slow = Promise.withResolvers<Response>();
+  let requests = 0;
+  response = () => {
+    requests++;
+    return slow.promise;
+  };
+  socket.onclose?.();
+  assert.equal(values.at(-1), null);
+  reconnect();
+  socket.onclose?.();
+  assert.equal(requests, 1);
+  response = async () => Response.json({ ...data, version: 4 });
+  slow.resolve(Response.json({ ...data, version: 4 }));
+  await flush();
+  assert.equal(values.at(-1)?.match.version, 4);
+  reconnect();
   response = async () => new Response(null, { status: 410 });
   poll();
   await flush();
