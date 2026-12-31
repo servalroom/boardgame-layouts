@@ -82,16 +82,6 @@ function Controls() {
             </select>
           </label>
           <label>
-            終了時刻（日本時間）
-            <input
-              type="time"
-              onChange={(e) => {
-                const endsAt = endOfSession(Date.now(), e.currentTarget.value);
-                setState({ ...state, director: { ...state.director, endsAt } });
-              }}
-            />
-          </label>
-          <label>
             時計
             <select
               value={state.digits}
@@ -120,11 +110,16 @@ function Controls() {
             />
             架空の作品で試す
           </label>
-          {!state.games.length ? (
-            <p>作品がないため大時計を表示します。</p>
-          ) : state.director.mode === "suggestions" && state.director.endsAt === null ? (
-            <p>候補を表示するには終了時刻を設定してください。</p>
-          ) : null}
+          <label>
+            終了時刻（日本時間）
+            <input
+              type="time"
+              onChange={(e) => {
+                const endsAt = endOfSession(Date.now(), e.currentTarget.value);
+                setState({ ...state, director: { ...state.director, endsAt } });
+              }}
+            />
+          </label>
         </section>
       </div>
     </main>

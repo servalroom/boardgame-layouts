@@ -191,6 +191,8 @@ strong {
 }
 .panel label {
   display: block;
+}
+.panel label + label {
   margin-top: 16px;
 }
 input[type="checkbox"] {
