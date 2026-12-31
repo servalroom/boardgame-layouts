@@ -33,27 +33,22 @@ export function endOfSession(now: number, time: string): number | null {
   if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) {
     throw new RangeError("終了時刻は HH:mm で指定してください");
   }
-  return Date.parse(japanTime(now).slice(0, 10) + "T" + time + ":00+09:00");
+  return Date.parse(`${japanTime(now).slice(0, 10)}T${time}:00+09:00`);
 }
 
 function candidates(games: readonly Game[], remaining: number): string[] {
   const eligible = games
-    .filter(
-      ({ playTimeMax: max }) =>
-        max !== null && max > 0 && max * MINUTE <= remaining,
-    )
-    .sort((a, b) => b.playTimeMax! - a.playTimeMax!);
+    .filter((game): game is Game & { playTimeMax: number } => {
+      const max = game.playTimeMax;
+      return max !== null && max > 0 && max * MINUTE <= remaining;
+    })
+    .sort((a, b) => b.playTimeMax - a.playTimeMax);
   const ids = [...new Set(eligible.map((game) => game.id))];
   if (ids.length <= 3) return ids;
   return [ids[0], ids[Math.floor(ids.length / 2)], ids[ids.length - 1]];
 }
 
-function selectScene(
-  state: DirectorState,
-  games: readonly Game[],
-  now: number,
-  remaining: number | null,
-): Scene {
+function selectScene(state: DirectorState, games: readonly Game[], now: number, remaining: number | null): Scene {
   if (state.watchingMatchId !== null) {
     return { kind: "watch", matchId: state.watchingMatchId };
   }
@@ -62,8 +57,7 @@ function selectScene(
   const slot = Math.max(0, Math.floor((now - state.modeStartedAt) / SLOT));
   let mode = state.mode;
   if (mode === "auto") {
-    if (remaining !== null && remaining <= 15 * MINUTE)
-      return { kind: "clock" };
+    if (remaining !== null && remaining <= 15 * MINUTE) return { kind: "clock" };
     if (remaining !== null && remaining <= 60 * MINUTE) mode = "suggestions";
     else mode = slot % 3 === 2 ? "clock" : "showcase";
   }
@@ -79,13 +73,8 @@ function selectScene(
   return { kind: "clock" };
 }
 
-export function displayAt(
-  state: DirectorState,
-  games: readonly Game[],
-  now: number,
-) {
-  const remaining =
-    state.endsAt === null ? null : Math.max(0, state.endsAt - now);
+export function displayAt(state: DirectorState, games: readonly Game[], now: number) {
+  const remaining = state.endsAt === null ? null : Math.max(0, state.endsAt - now);
   return {
     clock: japanTime(now).slice(11, 16),
     remainingMinutes: remaining === null ? null : Math.ceil(remaining / MINUTE),

@@ -1,13 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import {
-  displayAt,
-  endOfSession,
-  type DirectorState,
-} from "../src/director.ts";
+import { displayAt, endOfSession, type DirectorState } from "../src/director.ts";
 
 const start = Date.parse("2026-09-01T15:00:00+09:00");
-const end = endOfSession(start, "19:00")!;
+const end = Date.parse("2026-09-01T19:00:00+09:00");
 const minute = 60_000;
 const games = [25, null, 45, 20, 40, 10].map((playTimeMax, i) => ({
   id: String(i),
@@ -36,8 +32,7 @@ test("日本時間の当日に終了時刻を固定し、翌日に繰り越さ�
 
 test("終了未設定なら残りを隠し、時計の枠を飛ばして全作品を順番に紹介する", () => {
   const state = { ...auto, endsAt: endOfSession(start, "") };
-  const at = (seconds: number) =>
-    displayAt(state, games, start + seconds * 1000);
+  const at = (seconds: number) => displayAt(state, games, start + seconds * 1000);
   assert.equal(at(0).remainingMinutes, null);
   assert.deepEqual(
     [0, 19, 20, 40, 59, 60, 140, 180].map((t) => at(t).scene),
@@ -71,11 +66,7 @@ test("残り60分と15分の境界で切り替え、分の切り上げは表示�
 });
 
 test("長め・中間・短めの候補を重複なく選び、元の作品順を保つ", () => {
-  const input = Object.freeze([
-    ...games,
-    games[2],
-    { id: "bad", playTimeMax: 0 },
-  ]);
+  const input = Object.freeze([...games, games[2], { id: "bad", playTimeMax: 0 }]);
   assert.deepEqual(displayAt(auto, input, end - 45 * minute).scene, {
     kind: "suggestions",
     gameIds: ["2", "0", "5"],
@@ -88,10 +79,7 @@ test("長め・中間・短めの候補を重複なく選び、元の作品順�
 
 test("空の一覧や上限不明の作品だけなら候補の代わりに時計を出す", () => {
   assert.equal(displayAt(auto, [], start).scene.kind, "clock");
-  assert.equal(
-    displayAt(auto, [games[1]], end - 30 * minute).scene.kind,
-    "clock",
-  );
+  assert.equal(displayAt(auto, [games[1]], end - 30 * minute).scene.kind, "clock");
   assert.equal(displayAt(auto, [games[1]], start).scene.kind, "showcase");
 });
 
@@ -102,27 +90,13 @@ test("観戦終了時に自動は残り時間を再評価し、手動は指定�
       kind: "watch",
       matchId: "match",
     });
-    const resumed = displayAt(
-      { ...state, watchingMatchId: null },
-      games,
-      end - 5 * minute,
-    );
+    const resumed = displayAt({ ...state, watchingMatchId: null }, games, end - 5 * minute);
     assert.equal(resumed.scene.kind, mode === "auto" ? "clock" : "showcase");
   }
 });
 
 test("終了時刻の変更と手動指定を次の描画に反映する", () => {
-  assert.equal(
-    displayAt({ ...auto, endsAt: start + 30 * minute }, games, start).scene
-      .kind,
-    "suggestions",
-  );
-  assert.equal(
-    displayAt({ ...auto, mode: "clock" }, games, start).scene.kind,
-    "clock",
-  );
-  assert.equal(
-    displayAt({ ...auto, mode: "suggestions" }, games, start).scene.kind,
-    "suggestions",
-  );
+  assert.equal(displayAt({ ...auto, endsAt: start + 30 * minute }, games, start).scene.kind, "suggestions");
+  assert.equal(displayAt({ ...auto, mode: "clock" }, games, start).scene.kind, "clock");
+  assert.equal(displayAt({ ...auto, mode: "suggestions" }, games, start).scene.kind, "suggestions");
 });
