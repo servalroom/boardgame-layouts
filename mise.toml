@@ -1,8 +1,21 @@
 [tools]
 node = "26.15.1"
+biome = "2.6.12"
+
+[tasks.test]
+run = "node --test tests/*.test.ts"
+
+[tasks.format]
+run = "biome format --write ."
+
+[tasks.format-check]
+run = "biome format ."
+
+[tasks.lint]
+run = "biome lint --error-on-warnings ."
 
 [tasks.ci]
-run = "node --test tests/*.test.ts"
+depends = ["test", "format-check", "lint"]
 
 [tasks.lock]
 run = "gh actions-lock"
