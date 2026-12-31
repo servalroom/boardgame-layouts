@@ -1,7 +1,10 @@
+import { PlaybackContext } from "./Track.tsx";
+import { Player } from "./Player.tsx";
+import type { Playback } from "./music.ts";
 import { samples } from "./samples.ts";
 import type { Mode } from "./director.ts";
 import type { ScreenState } from "./session.ts";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { restoreControls, saveEndTime } from "./endTime.ts";
 import { endOfSession, japanTime } from "./director.ts";
@@ -10,30 +13,47 @@ import { broadcast, subscribe, initialState } from "./session.ts";
 import "./style.css";
 
 function Television({ id }: { id: string }) {
+  const [track, setTrack] = useState<Playback | null>(null);
   const [state, setState] = useState(() => initialState(Date.now()));
   const [full, setFull] = useState(false);
   useEffect(() => {
     const channel = new BroadcastChannel(id);
-    subscribe(channel, setState);
-    const refresh = () => channel.postMessage("ready");
+    subscribe<ScreenState>(channel, setState);
+    const music = new BroadcastChannel(`${id}:music`);
+    subscribe<Playback | null>(music, setTrack);
+    const refresh = () => {
+      channel.postMessage("ready");
+      music.postMessage("ready");
+    };
     const change = () => setFull(Boolean(document.fullscreenElement));
     window.addEventListener("pageshow", refresh);
     document.addEventListener("fullscreenchange", change);
     return () => {
       channel.close();
+      music.close();
       window.removeEventListener("pageshow", refresh);
       document.removeEventListener("fullscreenchange", change);
     };
   }, [id]);
   return (
     <main className="television">
-      <Screen state={state} />
+      <PlaybackContext value={track}>
+        <Screen state={state} />
+      </PlaybackContext>
       {!full && (
         <button type="button" onClick={() => document.documentElement.requestFullscreen()}>
           全画面にする
         </button>
       )}
     </main>
+  );
+}
+
+function Workspace({ track, children }: { track: Playback | null; children: ReactNode }) {
+  return (
+    <PlaybackContext value={track}>
+      <div className="workspace">{children}</div>
+    </PlaybackContext>
   );
 }
 
@@ -47,6 +67,10 @@ function Controls() {
   const [channel] = useState(() => new BroadcastChannel(id));
   useEffect(() => () => channel.close(), [channel]);
   useEffect(() => broadcast(channel, state), [channel, state]);
+  const [track, setTrack] = useState<Playback | null>(null);
+  const [music] = useState(() => new BroadcastChannel(`${id}:music`));
+  useEffect(() => () => music.close(), [music]);
+  useEffect(() => broadcast(music, track), [music, track]);
   return (
     <main className="controls">
       <div className="bar">
@@ -58,9 +82,10 @@ function Controls() {
           テレビ画面を開く ↗
         </a>
       </div>
-      <div className="workspace">
+      <Workspace track={track}>
         <section>
           <Screen state={state} />
+          <Player onChange={setTrack} />
         </section>
         <section className="panel">
           <label>
@@ -122,7 +147,7 @@ function Controls() {
             />
           </label>
         </section>
-      </div>
+      </Workspace>
     </main>
   );
 }
