@@ -1,3 +1,4 @@
+import { rehearsalNow } from "./rehearsal.ts";
 import { Confetti } from "./Confetti.tsx";
 import { Icon } from "./Icon.tsx";
 import { Scoreboard } from "./Scoreboard.tsx";
@@ -169,18 +170,26 @@ const CoverBackground = memo(function CoverBackground({ games }: { games: Work[]
 });
 
 export const Screen = memo(function Screen({ state }: { state: ScreenState }) {
-  const { games, director } = state;
-  const [now, setNow] = useState(Date.now);
-  useEffect(() => {
+  const { games } = state;
+  const rehearsal = import.meta.env.DEV && !state.watch ? state.rehearsal : undefined;
+  const director = rehearsal?.director ?? state.director;
+  const [realTime, setRealTime] = useState(Date.now);
+  const now = rehearsal ? rehearsalNow(rehearsal, realTime) : realTime;
+  useLayoutEffect(() => {
     let timer: number;
     const tick = () => {
       window.clearTimeout(timer);
-      const current = Date.now();
-      setNow(current);
+      const realNow = Date.now();
+      const current = rehearsal ? rehearsalNow(rehearsal, realNow) : realNow;
+      setRealTime(realNow);
+      if (rehearsal?.rate === 0) return;
       // 別々の時刻に開いた画面でも次の秒境界で描画を揃える。
       const active = visibleMatch(state.watch, current);
       const pageDelay = active?.endedAt ? scorePage(active, current, false).nextDelay : Infinity;
-      timer = window.setTimeout(tick, Math.min(pageDelay, nextTickDelay(director, current)));
+      timer = window.setTimeout(
+        tick,
+        Math.min(pageDelay, Math.ceil(nextTickDelay(director, current) / (rehearsal?.rate ?? 1))),
+      );
     };
     tick();
     window.addEventListener("pageshow", tick);
@@ -190,7 +199,7 @@ export const Screen = memo(function Screen({ state }: { state: ScreenState }) {
       window.removeEventListener("pageshow", tick);
       document.removeEventListener("visibilitychange", tick);
     };
-  }, [director, state.watch]);
+  }, [director, state.watch, rehearsal]);
 
   const match = visibleMatch(state.watch, now);
   const waiting = state.watch?.snapshot && resultOver(state.watch.snapshot.match, now);
