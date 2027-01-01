@@ -171,7 +171,7 @@ header:has(.stamp) {
 }
 :where(.center) time {
   font-size: 17cqw;
-  letter-spacing: -0.05em;
+  letter-spacing: 0;
 }
 aside {
   background: #ecf2ff;
@@ -263,6 +263,92 @@ input[type="checkbox"] {
   margin: 0 8px 0 0;
   accent-color: var(--blue);
 }
+.pair {
+  display: flex;
+  gap: inherit;
+}
+.bold .pair {
+  gap: 0;
+}
+.digit {
+  position: relative;
+  overflow: hidden;
+}
+.bold .digit {
+  display: grid;
+  place-items: center;
+  letter-spacing: 0;
+  line-height: 1;
+}
+.turn,
+.turn > span {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+.turn {
+  display: none;
+}
+@keyframes release-digit {
+  to {
+    visibility: hidden;
+  }
+}
+@keyframes fold {
+  from {
+    transform: perspective(3em) rotateX(0);
+  }
+  to {
+    transform: perspective(3em) rotateX(-90deg);
+    filter: brightness(0.55);
+  }
+}
+@keyframes unfold {
+  from {
+    transform: perspective(3em) rotateX(90deg);
+    filter: brightness(0.6);
+  }
+  to {
+    transform: perspective(3em) rotateX(0);
+  }
+}
+@keyframes slide-old {
+  to {
+    transform: translateY(-100%);
+  }
+}
+@keyframes slide-new {
+  from {
+    transform: translateY(100%);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .turn {
+    display: grid;
+    animation: release-digit 420ms steps(1, end) forwards;
+  }
+  .flip .turn > span {
+    background: linear-gradient(#263750 49%, #101e30 49% 51%, #17273f 51%);
+  }
+  .flip .last,
+  .flip .lower {
+    clip-path: inset(50% 0 0);
+  }
+  .flip .upper {
+    clip-path: inset(0 0 50%);
+    animation: fold 210ms ease-in forwards;
+  }
+  .flip .lower {
+    animation: unfold 210ms ease-out 210ms both;
+  }
+  .bold .last {
+    animation: slide-old 380ms ease-in-out forwards;
+  }
+  .bold .digit:has(.turn) .current {
+    animation: slide-new 380ms ease-in-out;
+  }
+}
 .flip {
   display: flex;
   align-items: center;
@@ -271,7 +357,7 @@ input[type="checkbox"] {
   letter-spacing: 0;
   color: #263750;
 }
-.flip span {
+.flip .digit {
   display: grid;
   place-items: center;
   background: linear-gradient(#263750 49%, #101e30 49% 51%, #17273f 51%);

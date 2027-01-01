@@ -118,3 +118,8 @@ export function remainingText(minutes: number) {
   if (!hours) return `${minutes}分`;
   return rest ? `${hours}時間${rest}分` : `${hours}時間`;
 }
+
+// 復帰時や時刻補正で飛んだ分を連続再生しない。
+export function minuteTick(previous: number, now: number) {
+  return now > previous && now - previous <= 2000 && Math.floor(now / MINUTE) === Math.floor(previous / MINUTE) + 1;
+}

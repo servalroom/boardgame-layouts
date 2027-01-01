@@ -1,6 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { remainingText, nextTickDelay, displayAt, endOfSession, type DirectorState } from "../src/director.ts";
+import {
+  minuteTick,
+  remainingText,
+  nextTickDelay,
+  displayAt,
+  endOfSession,
+  type DirectorState,
+} from "../src/director.ts";
 
 const start = Date.parse("2026-09-01T15:00:00+09:00");
 const end = Date.parse("2026-09-01T19:00:00+09:00");
@@ -140,4 +147,16 @@ test("残り時間は60分以上で時間と分に分ける", () => {
     "1時間1分",
     "2時間15分",
   ]);
+});
+
+test("時計は通常の分境界だけ動かし、復帰や時計の巻き戻しでは即時表示する", () => {
+  const midnight = Date.parse("2026-09-02T00:00:00+09:00");
+  for (const at of [start, midnight]) {
+    assert.equal(minuteTick(at - 1000, at - 1), false);
+    assert.equal(minuteTick(at - 1000, at), true);
+    assert.equal(minuteTick(at - 1500, at + 500), true);
+    assert.equal(minuteTick(at - 2001, at), false);
+    assert.equal(minuteTick(at - 120000, at), false);
+    assert.equal(minuteTick(at, at - 1), false);
+  }
 });
