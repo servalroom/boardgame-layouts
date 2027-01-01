@@ -6,7 +6,7 @@ export type ScreenState = {
   director: DirectorState;
   watch: Watch | null;
   games: Work[];
-  background: "white" | "scenery" | "covers";
+  background: "white" | "scenery" | "covers" | "tone";
   digits: "flip" | "bold";
 };
 export function initialState(now: number): ScreenState {

@@ -6,7 +6,7 @@ import { Track } from "./Track.tsx";
 import type { ScreenState } from "./session.ts";
 import { QRCodeSVG } from "qrcode.react";
 import { displayAt, nextTickDelay, remainingText } from "./director.ts";
-import { displayTitle, duration, landscape, type Work } from "./catalog.ts";
+import { coverStrip, displayTitle, duration, landscape, type Work } from "./catalog.ts";
 import { memo, useEffect, useState, useLayoutEffect, useRef } from "react";
 
 function Clock({ clock, digits }: { clock: string; digits: ScreenState["digits"] }) {
@@ -107,6 +107,28 @@ function Feature({ work, index, total }: { work: Work; index: number; total: num
   );
 }
 
+const CoverBackground = memo(function CoverBackground({ games }: { games: Work[] }) {
+  const [failed, setFailed] = useState<Set<string>>(() => new Set());
+  const covers = coverStrip(games, failed);
+  if (!covers.length) return null;
+  const moving = covers.length > 1;
+  return (
+    <div className="covers" aria-hidden="true">
+      <div className="strip" data-moving={moving} style={{ animationDuration: `${covers.length * 25}s` }}>
+        {(moving ? [...covers, ...covers] : covers).map((url, i) => (
+          <img
+            // biome-ignore lint/suspicious/noArrayIndexKey: 同じ箱絵の複製を列内の位置で区別する
+            key={`${url}-${i}`}
+            src={url}
+            alt=""
+            onError={() => setFailed((prev) => (prev.has(url) ? prev : new Set(prev).add(url)))}
+          />
+        ))}
+      </div>
+    </div>
+  );
+});
+
 export const Screen = memo(function Screen({ state }: { state: ScreenState }) {
   const { games, director, background, digits } = state;
   const [now, setNow] = useState(Date.now);
@@ -144,28 +166,35 @@ export const Screen = memo(function Screen({ state }: { state: ScreenState }) {
     : gameLink(scene, games, director.endsAt, now);
   const candidates =
     scene.kind === "suggestions" ? scene.gameIds.flatMap((id) => games.find((game) => game.id === id) ?? []) : [];
-  const covers = background === "covers" ? games.filter((g) => g.cover).slice(0, 8) : [];
+  const tone = background === "tone" && scene.kind === "showcase" ? games[scene.index].cover : undefined;
+  const nextCover = scene.kind === "showcase" ? games[(scene.index + 1) % games.length].cover : undefined;
+  useEffect(() => {
+    if (!nextCover) return;
+    const image = new Image();
+    image.fetchPriority = "low";
+    image.src = nextCover;
+  }, [nextCover]);
   return (
     <div className="frame">
       <div
+        data-watching={watching}
         data-late={remainingMinutes !== null && remainingMinutes <= 15}
         data-colon-on={colonOn}
         data-leaving={leaving}
         className={`screen ${background === "scenery" ? landscape(clock) : ""}`}
       >
-        {covers.length > 0 && (
-          <div className="covers">
-            {covers.map((game) => (
-              <img
-                key={game.id}
-                src={game.cover}
-                alt=""
-                onError={(e) => {
-                  e.currentTarget.hidden = true;
-                }}
-              />
-            ))}
-          </div>
+        {background === "covers" && <CoverBackground games={games} />}
+        {tone && (
+          <img
+            className="tone"
+            key={tone}
+            src={tone}
+            alt=""
+            hidden
+            onLoad={(e) => {
+              e.currentTarget.hidden = false;
+            }}
+          />
         )}
         <header>
           <span className="die" aria-hidden="true" />

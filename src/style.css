@@ -162,7 +162,8 @@ header:has(.stamp) {
   border-bottom: 0.14cqw solid #cbd8ef;
 }
 .screen:is(.day, .night, .sunset) > header,
-.covers:has(img:not([hidden])) + header:has(.stamp) {
+.covers + header:has(.stamp),
+.tone:not([hidden]) + header:has(.stamp) {
   border-bottom: none;
 }
 .center {
@@ -371,14 +372,59 @@ time {
 .covers {
   display: flex;
   align-items: center;
-  justify-content: center;
-  opacity: 0.12;
-  transform: rotate(-12deg);
+  opacity: 0.105;
+  transform: rotate(-10deg);
+  left: -10%;
+  right: -10%;
 }
-.covers img {
-  height: 95%;
-  max-width: 44%;
+.strip {
+  display: flex;
+  width: max-content;
+  flex: none;
+}
+.strip[data-moving="false"] {
+  margin: auto;
+}
+.strip img {
+  width: 43cqw;
+  height: 51.6cqw;
+  margin-right: 0.9cqw;
   object-fit: cover;
+  border-radius: 0.7cqw;
+}
+@keyframes roll {
+  to {
+    transform: translateX(-50%);
+  }
+}
+.tone {
+  position: absolute;
+  pointer-events: none;
+  z-index: -1;
+  width: 8cqw;
+  height: 8cqw;
+  left: 46%;
+  top: calc(50% - 4cqw);
+  object-fit: cover;
+  filter: blur(2cqw) saturate(1.4);
+  transform: scale(20);
+  opacity: 0.09;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .strip[data-moving="true"] {
+    animation-name: roll;
+    animation-iteration-count: infinite;
+    animation-timing-function: linear;
+  }
+  .screen[data-watching="true"] .strip {
+    animation-play-state: paused;
+  }
+  .tone:not([hidden]) {
+    animation: appear 850ms ease-out;
+  }
+  .box-art img:not([hidden]) {
+    animation: appear 240ms ease-out;
+  }
 }
 .day {
   --sky: #c5e5fb;

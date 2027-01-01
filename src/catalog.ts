@@ -26,3 +26,12 @@ export function displayTitle(title: string) {
   if (Array.from(title).length <= 22) return title;
   return title.replace(/[ 　]+(?=[〜～]|拡張)/gu, "\n");
 }
+
+// 1周を画面幅より長くして、末尾と先頭を隙間なくつなぐ。
+export function coverStrip(games: Work[], failed: ReadonlySet<string>) {
+  const covers = Array.from(
+    new Set(games.flatMap((game) => (game.cover && !failed.has(game.cover) ? [game.cover] : []))),
+  ).slice(0, 8);
+  if (covers.length < 2) return covers;
+  return covers.length === 2 ? [...covers, ...covers] : covers;
+}
