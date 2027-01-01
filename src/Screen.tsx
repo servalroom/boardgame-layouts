@@ -1,6 +1,6 @@
 import { Icon } from "./Icon.tsx";
 import { Scoreboard } from "./Scoreboard.tsx";
-import { visibleMatch } from "./watch.ts";
+import { resultOver, visibleMatch } from "./watch.ts";
 import { gameLink, shelf } from "./shelf.ts";
 import { Track } from "./Track.tsx";
 import type { ScreenState } from "./session.ts";
@@ -97,8 +97,12 @@ export const Screen = memo(function Screen({ state }: { state: ScreenState }) {
   }, [director]);
 
   const match = visibleMatch(state.watch, now);
+  const waiting = state.watch?.snapshot && resultOver(state.watch.snapshot.match, now);
+  const watching = state.watch && !waiting;
+  const showQR = !!(watching && state.watch?.showQR && match && !match.endedAt);
+  const largeQR = showQR && match && (!match.live || !match.players.length);
   const { clock, remainingMinutes, scene, colonOn, leaving } = displayAt(
-    state.watch ? { ...director, mode: "clock", watchingMatchId: match?.matchId ?? null } : director,
+    watching ? { ...director, mode: "clock", watchingMatchId: match?.matchId ?? null } : director,
     games,
     now,
   );
@@ -141,7 +145,13 @@ export const Screen = memo(function Screen({ state }: { state: ScreenState }) {
           )}
         </header>
         {match ? (
-          <Scoreboard key={match.matchId} match={match} now={now} />
+          <Scoreboard
+            key={match.matchId}
+            match={match}
+            now={now}
+            join={largeQR ? link.url : undefined}
+            cover={games.find((game) => game.id === match.gameId)?.cover}
+          />
         ) : scene.kind === "showcase" ? (
           <Feature key={games[scene.index].id} work={games[scene.index]} index={scene.index} total={games.length} />
         ) : (
@@ -170,7 +180,7 @@ export const Screen = memo(function Screen({ state }: { state: ScreenState }) {
           </div>
         )}
         <footer>
-          {(!match || state.watch?.showQR) && (
+          {(!watching || (showQR && !largeQR)) && (
             <div className="qr">
               <QRCodeSVG value={link.url} marginSize={4} title={link.label} />
               {link.label}

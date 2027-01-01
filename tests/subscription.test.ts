@@ -111,4 +111,31 @@ test("観戦の更新と解除", async (t) => {
   finish();
   late.resolve(Response.json(data));
   await flush();
+
+  const nextMatchId = crypto.randomUUID();
+  let followed = "";
+  const published = {
+    ...data,
+    players: [{ displayName: "A", points: 0, ready: true }],
+    endedAt: Math.floor(Date.now() / 1000),
+    nextMatchId,
+  };
+  response = async () => Response.json(published);
+  const cancel = followMatch(
+    room,
+    (value) => values.push(value),
+    () => assert.fail("同じ作品の再戦"),
+    (next) => {
+      followed = next.matchId;
+    },
+  );
+  t.after(cancel);
+  await flush();
+  assert.equal(followed, "");
+  assert.ok(socket.closed);
+  assert.equal(values.at(-1)?.match.endedAt, published.endedAt);
+  t.mock.method(Date, "now", () => published.endedAt * 1000 + 20000);
+  reconnect();
+  await flush();
+  assert.equal(followed, nextMatchId);
 });

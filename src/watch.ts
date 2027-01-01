@@ -4,18 +4,31 @@ import { api, requestShelf, ShelfError } from "./shelf.ts";
 const room = z.object({ roomId: z.uuid(), matchId: z.uuid(), roomName: z.string(), title: z.string() });
 export const rooms = z.array(room);
 export type Room = z.infer<typeof room>;
-const player = z.object({ displayName: z.string(), ready: z.boolean() });
+const avatar = z
+  .string()
+  .regex(/^https:\/\/cdn\.discordapp\.com\/avatars\/\d+\/[a-zA-Z0-9_]+\.png$/)
+  .catch("")
+  .transform((url) => url || null);
+const player = z.object({ avatarUrl: avatar.nullish(), displayName: z.string(), ready: z.boolean() });
 const details = room.extend({
+  gameId: z.uuid().nullish(),
   version: z.int().positive(),
   gameRound: z.int().positive(),
   low: z.boolean(),
   endedAt: z.null().optional(),
 });
 // 非公開時は points を含まない型に落とし、参加順を保つ。
-const match = z.discriminatedUnion("live", [
+const activeMatch = z.discriminatedUnion("live", [
   details.extend({ live: z.literal(false), players: z.array(player) }),
   details.extend({ live: z.literal(true), players: z.array(player.extend({ points: z.int().nullable() })) }),
 ]);
+const published = details.extend({
+  live: z.boolean(),
+  endedAt: z.int().positive(),
+  nextMatchId: z.uuid().nullable(),
+  players: z.array(player.extend({ ready: z.literal(true), points: z.int() })).min(1),
+});
+const match = z.union([activeMatch, published]);
 export type Match = z.infer<typeof match>;
 export type Snapshot = { match: Match; checkedAt: number };
 export type Watch = { snapshot: Snapshot | null; showQR: boolean };
@@ -25,12 +38,36 @@ export function parseMatch(target: Room, data: unknown) {
   return value.matchId === target.matchId && value.roomId === target.roomId ? value : null;
 }
 
-export function visibleMatch(watch: Watch | null, now: number) {
-  const snapshot = watch?.snapshot;
-  return snapshot && now - snapshot.checkedAt < 40000 ? snapshot.match : null;
+export const resultDuration = 20000;
+export function resultOver(match: Match, now: number) {
+  return !!match.endedAt && now >= match.endedAt * 1000 + resultDuration;
+}
+export function scoreRows(match: Match) {
+  const rows = match.players.map((player, seat) => ({
+    ...player,
+    seat,
+    points: "points" in player ? player.points : null,
+  }));
+  if (match.live || match.endedAt)
+    rows.sort((a, b) => {
+      if (a.points === null) return b.points === null ? 0 : 1;
+      if (b.points === null) return -1;
+      return match.low ? a.points - b.points : b.points - a.points;
+    });
+  return rows.map((row) => ({ ...row, winner: !!match.endedAt && row.points === rows[0].points }));
 }
 
-export function followMatch(target: Room, update: (value: Snapshot | null) => void, end: (message: string) => void) {
+export function visibleMatch(watch: Watch | null, now: number) {
+  const snapshot = watch?.snapshot;
+  return snapshot && !resultOver(snapshot.match, now) && now - snapshot.checkedAt < 40000 ? snapshot.match : null;
+}
+
+export function followMatch(
+  target: Room,
+  update: (value: Snapshot | null) => void,
+  end: (message: string) => void,
+  rematch?: (room: Room) => void,
+) {
   const path = `/rooms/${target.roomId}/matches/${target.matchId}`;
   let latest: Match | undefined;
   let stopped = false;
@@ -64,14 +101,28 @@ export function followMatch(target: Room, update: (value: Snapshot | null) => vo
     const controller = new AbortController();
     active = controller;
     try {
-      const raw = await requestShelf(path, controller.signal);
+      const raw = await requestShelf(`${path}?follow=1`, controller.signal);
       if (controller.signal.aborted) return;
       const current = parseMatch(target, raw);
       if (!current) return finish("対戦が切り替わりました");
       if (latest && current.version < latest.version) return;
       // 定期取得で同じ版が返った場合は鮮度だけを更新する。
       if (!latest || current.version > latest.version) latest = current;
-      update({ match: latest, checkedAt: Date.now() });
+      const now = Date.now();
+      if (latest.endedAt) {
+        const old = socket;
+        socket = undefined;
+        old?.close();
+        window.clearTimeout(retry);
+        if (rematch && latest.nextMatchId && latest.nextMatchId !== target.matchId && resultOver(latest, now)) {
+          stop();
+          rematch({ ...target, matchId: latest.nextMatchId });
+          return;
+        }
+        // 発表後は対戦のソケットが閉じるため、同じ卓の次戦を GET で確認する。
+        retry = window.setTimeout(refresh, 5000);
+      }
+      update({ match: latest, checkedAt: now });
     } catch (error) {
       if (controller.signal.aborted) return;
       if (error instanceof ShelfError) {
@@ -97,7 +148,7 @@ export function followMatch(target: Room, update: (value: Snapshot | null) => vo
     update(null);
   }
   function connect() {
-    if (stopped || socket || !navigator.onLine) return;
+    if (stopped || latest?.endedAt || socket || !navigator.onLine) return;
     let ws: WebSocket;
     try {
       ws = new WebSocket(`${api.replace("https:", "wss:")}${path}/events`);

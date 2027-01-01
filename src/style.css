@@ -322,6 +322,10 @@ time {
   font-size: 4cqw;
   margin: 0;
 }
+.board-art .die {
+  margin: 0;
+  opacity: 0.35;
+}
 .box-art img:not([hidden]) + .die {
   display: none;
 }
@@ -621,7 +625,75 @@ footer .track {
   max-height: 9cqw;
   font-size: 2.45cqw;
 }
-.score span:first-child {
+.board-heading,
+.board-content {
+  display: flex;
+  align-items: center;
+  gap: 1.8cqw;
+}
+.board-heading > div:last-child,
+.scores,
+.waiting {
+  flex: 1;
+  min-width: 0;
+}
+.board-art,
+.avatar {
+  position: relative;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  flex: none;
+  background: #e1eaf8;
+  width: 7cqw;
+  height: 7cqw;
+  border-radius: 0.8cqw;
+}
+.board-art {
+  margin-bottom: 1cqw;
+  font-size: 2cqw;
+}
+.board-art img,
+.avatar img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.join {
+  display: grid;
+  justify-items: center;
+  width: 29cqw;
+  font-size: 1.55cqw;
+  line-height: 1.35;
+}
+.join small {
+  font-size: 1.14cqw;
+  color: #526078;
+}
+.join svg {
+  width: 17cqw;
+  height: 17cqw;
+  border: 0.1cqw solid #d2ddef;
+  margin-bottom: 0.35cqw;
+}
+.join + .scores,
+.scores:has(> :only-child) {
+  grid-template-columns: minmax(0, 1fr);
+}
+.score[data-winner="true"] {
+  background: #fff1c9;
+}
+.score strong {
+  font-size: 1.5cqw;
+  color: #80500b;
+  flex: none;
+}
+.avatar {
+  width: 3.6cqw;
+  height: 3.6cqw;
+  border-radius: 50%;
   font-size: 1.6cqw;
   color: #54698b;
 }

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { requestShelf, ShelfError } from "./shelf.ts";
-import { followMatch, rooms, type Room, type Watch } from "./watch.ts";
+import { followMatch, resultOver, rooms, type Room, type Watch } from "./watch.ts";
 import type { Dispatch, SetStateAction } from "react";
 
 export function WatchControls({
@@ -42,15 +42,27 @@ export function WatchControls({
         setWatch(null);
         setStatus(message);
       },
+      (next) => {
+        setWatch((previous) => previous && { ...previous, snapshot: null });
+        setTarget(next);
+      },
     );
   }, [target, setWatch]);
 
+  const current = watch?.snapshot?.match;
+  const label = !current
+    ? "接続を確認中…"
+    : resultOver(current, watch?.snapshot?.checkedAt ?? 0)
+      ? "再戦待ち"
+      : current.endedAt
+        ? "結果発表中"
+        : "観戦中";
   return (
     <div className="watch-controls">
       {watch ? (
         <>
           <div className="row">
-            <b>{watch.snapshot ? "観戦中" : "接続を確認中…"}</b>
+            <b>{label}</b>
             <button
               type="button"
               onClick={() => {
