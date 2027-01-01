@@ -1,5 +1,6 @@
 import { modes, shortcut } from "./modes.ts";
-import { Icon } from "./Icon.tsx";
+import { DisplayLink, FullscreenTools } from "./DisplayTools.tsx";
+import { reportDisplay } from "./displaySession.ts";
 import type { SetStateAction } from "react";
 import type { Watch } from "./watch.ts";
 import { WatchControls } from "./WatchControls.tsx";
@@ -24,6 +25,28 @@ function Television({ id }: { id: string }) {
   const [track, setTrack] = useState<Playback | null>(null);
   const [state, setState] = useState(() => initialState(Date.now()));
   const [full, setFull] = useState(false);
+  const [idle, setIdle] = useState(false);
+  useEffect(() => reportDisplay(id), [id]);
+  useEffect(() => {
+    let timer: number;
+    const show = () => {
+      window.clearTimeout(timer);
+      setIdle(false);
+      timer = window.setTimeout(() => setIdle(true), 3000);
+    };
+    show();
+    window.addEventListener("pointermove", show);
+    window.addEventListener("pointerdown", show);
+    window.addEventListener("keydown", show);
+    document.addEventListener("fullscreenchange", show);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("pointermove", show);
+      window.removeEventListener("pointerdown", show);
+      window.removeEventListener("keydown", show);
+      document.removeEventListener("fullscreenchange", show);
+    };
+  }, []);
   useEffect(() => {
     const channel = new BroadcastChannel(id);
     subscribe<ScreenState>(channel, setState);
@@ -44,15 +67,11 @@ function Television({ id }: { id: string }) {
     };
   }, [id]);
   return (
-    <main className="television">
+    <main className="television" data-idle={idle}>
       <PlaybackContext value={track}>
         <Screen state={state} />
       </PlaybackContext>
-      {!full && (
-        <button type="button" onClick={() => document.documentElement.requestFullscreen()}>
-          全画面にする
-        </button>
-      )}
+      {!full && <FullscreenTools />}
     </main>
   );
 }
@@ -101,9 +120,7 @@ function Controls() {
           <span className="die" aria-hidden="true"></span>
           Boardgame Layouts
         </h1>
-        <a href={`?tv=${id}`} target="venueTV" rel="noopener">
-          テレビ画面を開く <Icon name="external" />
-        </a>
+        <DisplayLink id={id} />
       </div>
       <Workspace track={track}>
         <section>

@@ -133,10 +133,55 @@ a:hover {
   background: black;
   height: 100dvh;
 }
-.television button {
+.fullscreen-tools {
   position: fixed;
   bottom: 4vh;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: center;
 }
+.fullscreen-tools [role="status"] {
+  background: white;
+  padding: 6px 12px;
+  border-radius: 8px;
+}
+.television[data-idle="true"] {
+  cursor: none;
+}
+.television[data-idle="true"] .fullscreen-tools:not(:focus-within) {
+  opacity: 0;
+  pointer-events: none;
+}
+.display-link {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.display-link [role="status"] {
+  font-size: 14px;
+  font-weight: 700;
+  color: #526078;
+}
+.display-link small {
+  font-weight: 400;
+  font-size: 13px;
+}
+.display-link [role="status"]::before {
+  content: "";
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 7px;
+  border-radius: 50%;
+  background: #8491a5;
+}
+.display-link [data-connected="true"]::before {
+  background: #07875a;
+}
+
 .television .frame {
   width: min(100vw, 177.77778dvh);
 }
