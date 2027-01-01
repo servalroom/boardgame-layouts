@@ -49,7 +49,7 @@ export function scoreRows(match: Match) {
   const rows = match.players.map((player, seat) => ({
     ...player,
     seat,
-    points: "points" in player ? player.points : null,
+    points: (match.live || match.endedAt) && "points" in player ? player.points : null,
   }));
   if (match.live || match.endedAt)
     rows.sort((a, b) => {
@@ -199,4 +199,31 @@ export function followMatch(
   void refresh();
   connect();
   return stop;
+}
+
+export const podiumDuration = 6000;
+export function scorePage(match: Match, now: number, join: boolean) {
+  const rows = scoreRows(match);
+  const elapsed = match.endedAt ? Math.max(0, now - match.endedAt * 1000) : null;
+  const podium = elapsed !== null && elapsed < podiumDuration;
+  const players = podium ? rows.filter((p) => p.winner) : rows;
+  const size = join || podium ? 4 : 8;
+  const pages = Math.max(1, Math.ceil(players.length / size));
+  // 発表後のページは再接続時も発表時刻を起点にする。
+  const page =
+    elapsed === null
+      ? Math.floor(now / 10000) % pages
+      : Math.min(
+          pages - 1,
+          Math.floor(
+            pages *
+              (podium ? elapsed / podiumDuration : (elapsed - podiumDuration) / (resultDuration - podiumDuration)),
+          ),
+        );
+  return { podium, page, pages, players: players.slice(page * size, (page + 1) * size) };
+}
+
+export function countPoints(from: number, to: number, progress: number) {
+  if (progress >= 1) return to;
+  return Math.round(from + (to - from) * (1 - (1 - progress) ** 3));
 }

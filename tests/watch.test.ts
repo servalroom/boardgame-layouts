@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { parseMatch, visibleMatch, scoreRows, resultRemaining } from "../src/watch.ts";
+import { scorePage, countPoints, parseMatch, visibleMatch, scoreRows, resultRemaining } from "../src/watch.ts";
 
 const target = { roomId: crypto.randomUUID(), matchId: crypto.randomUUID(), roomName: "南", title: "森" };
 const raw = {
@@ -101,4 +101,55 @@ test("発表19秒後に取得した操作画面は次の取得を待たず1秒�
   assert.equal(resultRemaining(100, 119999), 1);
   assert.equal(resultRemaining(100, 120000), 0);
   assert.equal(resultRemaining(100, 124000), 0);
+});
+
+test("発表から6秒間は同点の勝者を紹介し、残る14秒で全員の得点を巡回する", () => {
+  const players = Array.from({ length: 12 }, (_, i) => ({
+    displayName: String(i),
+    points: i < 5 ? 0 : i * 100,
+    ready: true,
+  }));
+  const result = parseMatch(target, { ...raw, low: true, endedAt: 100, nextMatchId: null, players });
+  assert.ok(result);
+  const at = (ms: number) => scorePage(result, 100000 + ms, false);
+  assert.deepEqual(
+    at(0).players.map((p) => p.seat),
+    [0, 1, 2, 3],
+  );
+  assert.deepEqual(
+    at(5999).players.map((p) => p.seat),
+    [4],
+  );
+  assert.ok(at(5999).podium);
+  assert.ok(!at(6000).podium);
+  assert.equal(at(6000).players.length, 8);
+  assert.equal(at(12999).page, 0);
+  assert.equal(at(13000).page, 1);
+  assert.equal(at(19999).players.at(-1)?.seat, 11);
+});
+
+test("得点は増減とも整数の最小単位で補間し、最後は確定値と一致する", () => {
+  for (const [start, end] of [
+    [-325, 0],
+    [1400, -101],
+    [101, 101],
+  ]) {
+    assert.equal(countPoints(start, end, 0), start);
+    assert.equal(countPoints(start, end, 0.5), Math.round(start + (end - start) * 0.875));
+    assert.equal(countPoints(start, end, 1.1), end);
+  }
+});
+
+test("画面間の通知に得点が混入しても非公開中の表示には使わない", () => {
+  const match = parseMatch(target, raw);
+  assert.ok(match && !match.live && !match.endedAt);
+  const page = scorePage({ ...match, players: raw.players }, 1000, true);
+  assert.deepEqual(
+    page.players.map((p) => [p.displayName, p.points]),
+    [
+      ["B", null],
+      ["A", null],
+      ["C", null],
+    ],
+  );
 });

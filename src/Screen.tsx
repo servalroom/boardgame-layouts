@@ -1,3 +1,4 @@
+import { Confetti } from "./Confetti.tsx";
 import { Icon } from "./Icon.tsx";
 import { Scoreboard } from "./Scoreboard.tsx";
 import { resultOver, visibleMatch } from "./watch.ts";
@@ -241,6 +242,7 @@ export const Screen = memo(function Screen({ state }: { state: ScreenState }) {
               ))}
           </div>
         )}
+        <Confetti match={match} watching={!!watching} />
         <footer>
           {(!watching || (showQR && !largeQR)) && (
             <div className="qr">
