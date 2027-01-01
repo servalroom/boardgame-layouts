@@ -24,7 +24,7 @@ export function ShelfPanel({ onLoad }: { onLoad: (games: Work[]) => void }) {
         if (error instanceof ShelfError && [401, 403].includes(error.status)) {
           onLoad([]);
           setStatus(error.status === 401 ? "ログインが必要です" : "アクセスできません");
-        } else setStatus("読み込みに失敗しました");
+        } else setStatus(navigator.onLine ? "取得失敗・再読込してください" : "オフライン");
       })
       .finally(() => {
         if (!signal.aborted) setBusy(false);
