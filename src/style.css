@@ -592,20 +592,116 @@ footer .track {
   margin-top: 0.35cqw;
 }
 
-@keyframes scene-enter {
+.clock-scene {
+  position: relative;
+}
+.clock-scene time {
+  line-height: 1;
+}
+.clock-scene:has(aside) time {
+  translate: -20cqw;
+}
+.clock-scene aside {
+  position: absolute;
+  right: 0;
+}
+.clock-remaining {
+  position: absolute;
+  top: 82%;
+  color: var(--blue);
+  font-size: 3.6cqw;
+}
+.feature-meta {
+  display: block;
+}
+@keyframes card-in {
+  from {
+    opacity: 0;
+    transform: perspective(80cqw) rotateY(76deg) scale(0.84);
+  }
+}
+@keyframes card-out {
+  to {
+    transform: perspective(85cqw) rotateY(-78deg);
+  }
+}
+@keyframes lift {
+  from {
+    opacity: 0;
+    transform: translateY(2.5cqw);
+  }
+}
+@keyframes appear {
   from {
     opacity: 0;
   }
 }
+@keyframes leave {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes clock-in {
+  from {
+    opacity: 0;
+    scale: 0.92;
+  }
+}
+@keyframes panel-in {
+  from {
+    opacity: 0;
+    transform: translateX(5cqw) perspective(85cqw) rotateY(-55deg);
+  }
+}
+@keyframes row-in {
+  from {
+    clip-path: inset(0 100% 0 0);
+    transform: translateX(3cqw);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
 @media (prefers-reduced-motion: no-preference) {
+  .screen {
+    --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  }
   .screen[data-colon-on="false"] .colon {
     opacity: 0.18;
   }
-  .screen > :is(.center, .scoreboard) {
-    animation: scene-enter 320ms ease-out;
+  .feature .box-art {
+    animation: card-in 490ms var(--ease-out);
   }
-  .screen[data-fade-out="true"] > .center {
-    opacity: 0;
-    transition: opacity 220ms ease-in 780ms;
+  .feature h2 {
+    animation: lift 490ms var(--ease-out) 80ms backwards;
+  }
+  .feature-meta {
+    animation: lift 490ms var(--ease-out) 150ms backwards;
+  }
+  .feature small {
+    animation: appear 380ms ease-out 200ms backwards;
+  }
+  .screen[data-leaving="true"] .feature :is(h2, .feature-meta, small) {
+    animation: none;
+  }
+  .screen[data-leaving="true"] .feature {
+    animation: leave 240ms ease-in forwards;
+  }
+  .screen[data-leaving="true"] .box-art {
+    animation: card-out 240ms ease-in forwards;
+  }
+  .clock-scene time {
+    animation: clock-in 550ms var(--ease-out);
+    transition: translate 680ms var(--ease-out);
+  }
+  .clock-scene aside {
+    animation: panel-in 600ms var(--ease-out) 90ms backwards;
+  }
+  .clock-remaining,
+  .scoreboard {
+    animation: appear 400ms ease-out;
+  }
+  .score {
+    animation: row-in 460ms var(--ease-out) backwards;
   }
 }

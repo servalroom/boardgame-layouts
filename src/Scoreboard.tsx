@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import type { Match } from "./watch.ts";
 
 export function Scoreboard({ match, now }: { match: Match; now: number }) {
@@ -22,15 +23,7 @@ export function Scoreboard({ match, now }: { match: Match; now: number }) {
           {players.slice(page * 8, page * 8 + 8).map((player, index) => {
             const seat = page * 8 + index + 1;
             const points = match.live ? match.players[seat - 1].points : null;
-            return (
-              <div key={seat} className="score">
-                <span>{seat}</span>
-                <b>{player.displayName}</b>
-                <span className={player.ready ? "ready" : ""}>
-                  {points !== null ? `${points / 100} 点` : player.ready ? "入力済み" : "未入力"}
-                </span>
-              </div>
-            );
+            return <Score key={seat} seat={seat} name={player.displayName} ready={player.ready} points={points} />;
           })}
         </div>
       )}
@@ -39,6 +32,36 @@ export function Scoreboard({ match, now }: { match: Match; now: number }) {
           {page + 1} / {pages}
         </div>
       )}
+    </div>
+  );
+}
+
+function Score({ seat, name, ready, points }: { seat: number; name: string; ready: boolean; points: number | null }) {
+  const row = useRef<HTMLDivElement>(null);
+  const previous = useRef({ name, points });
+  useEffect(() => {
+    const before = previous.current;
+    previous.current = { name, points };
+    if (
+      points === null ||
+      before.name !== name ||
+      before.points === points ||
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    )
+      return;
+    const pulse = row.current?.animate(
+      [{ backgroundColor: "#eef3ff" }, { backgroundColor: "#d8e5ff" }, { backgroundColor: "#eef3ff" }],
+      { duration: 580, easing: "ease-in-out" },
+    );
+    return () => pulse?.cancel();
+  }, [name, points]);
+  return (
+    <div ref={row} className="score" style={{ animationDelay: `${60 + ((seat - 1) % 8) * 75}ms` }}>
+      <span>{seat}</span>
+      <b>{name}</b>
+      <span className={ready ? "ready" : ""}>
+        {points !== null ? `${points / 100} 点` : ready ? "入力済み" : "未入力"}
+      </span>
     </div>
   );
 }
