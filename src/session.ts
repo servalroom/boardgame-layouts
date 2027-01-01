@@ -6,8 +6,10 @@ export type ScreenState = {
   director: DirectorState;
   watch: Watch | null;
   games: Work[];
+  inset: number;
   background: "white" | "scenery" | "covers" | "tone";
 };
+export const maxInset = 10;
 export const defaultBackground = "covers";
 
 export function initialState(now: number): ScreenState {
@@ -15,6 +17,7 @@ export function initialState(now: number): ScreenState {
     games: [],
     watch: null,
     background: defaultBackground,
+    inset: 0,
     director: { mode: "auto", modeStartedAt: now, endsAt: null, watchingMatchId: null },
   };
 }

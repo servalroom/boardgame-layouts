@@ -17,7 +17,7 @@ import { displayPreferences } from "./preferences.ts";
 import { restoreControls, saveEndTime } from "./endTime.ts";
 import { endOfSession, japanTime } from "./director.ts";
 import { Screen } from "./Screen.tsx";
-import { broadcast, subscribe, initialState } from "./session.ts";
+import { broadcast, subscribe, initialState, maxInset } from "./session.ts";
 import "@fontsource/noto-sans-jp/400.css";
 import "@fontsource/noto-sans-jp/700.css";
 import "./style.css";
@@ -95,8 +95,8 @@ function Controls() {
     ...restoreControls(sessionStorage, Date.now()),
     ...displayPreferences.load(),
   }));
-  const { background } = state;
-  useEffect(() => displayPreferences.save({ background }), [background]);
+  const { background, inset } = state;
+  useEffect(() => displayPreferences.save({ background, inset }), [background, inset]);
   const setCatalog = useCallback((games: Work[]) => setState((previous) => ({ ...previous, games })), []);
   const [channel] = useState(() => new BroadcastChannel(id));
   useEffect(() => () => channel.close(), [channel]);
@@ -183,6 +183,17 @@ function Controls() {
               <option value="scenery">時間帯の風景</option>
               <option value="covers">箱絵（横スクロール）</option>
               <option value="tone">箱絵の色</option>
+            </select>
+          </label>
+          <label>
+            画面の余白
+            <select value={state.inset} onChange={(e) => setState({ ...state, inset: Number(e.target.value) })}>
+              <option value="0">なし</option>
+              {Array.from({ length: maxInset }, (_, i) => i + 1).map((percent) => (
+                <option key={percent} value={percent}>
+                  {percent}%
+                </option>
+              ))}
             </select>
           </label>
           <ShelfPanel onLoad={setCatalog} />

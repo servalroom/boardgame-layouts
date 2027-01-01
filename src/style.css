@@ -188,13 +188,21 @@ a:hover {
 .screen {
   --remaining: #526078;
   height: 56.25cqw;
-  display: grid;
   position: relative;
   isolation: isolate;
   overflow: hidden;
+  background: #fafbfd;
+}
+/* 画面の外周まで背景を描き、前景の cqw だけを余白の内側で計算する。 */
+.safe-area {
+  position: absolute;
+  container-type: inline-size;
+}
+.layout {
+  display: grid;
+  height: 100%;
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: 9cqw minmax(0, 1fr) 12cqw;
-  background: #fafbfd;
   padding: 0 4.5cqw;
   font-weight: bold;
   font-variant-numeric: tabular-nums;
@@ -206,9 +214,8 @@ footer {
 header:has(.stamp) {
   border-bottom: 0.14cqw solid #cbd8ef;
 }
-.screen:is(.day, .night, .sunset) > header,
-.covers + header:has(.stamp),
-.tone:not([hidden]) + header:has(.stamp) {
+.screen:is(.day, .night, .sunset) header,
+.screen:has(.covers, .tone:not([hidden])) header:has(.stamp) {
   border-bottom: none;
 }
 .center {
@@ -951,7 +958,7 @@ footer .track {
   background: white;
 }
 /* 大きな参加用QRのときは左下のQR用スペースを中央に戻す。 */
-.screen:has(.join) {
+.layout:has(.join) {
   grid-template-rows: 9cqw minmax(0, 1fr) auto;
 }
 .screen:has(.join) footer:not(:empty) {
