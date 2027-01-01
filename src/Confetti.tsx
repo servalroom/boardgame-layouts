@@ -1,30 +1,25 @@
 import { useEffect, useRef } from "react";
-import { podiumDuration, type Match } from "./watch.ts";
+import type { Match } from "./watch.ts";
 const pieces = Array.from({ length: 64 }, (_, i) => i);
 const colors = ["#f59e0b", "#a78bfa", "#34d399", "#fb7185", "#38bdf8"];
 
-export function Confetti({ match, watching }: { match: Match | null; watching: boolean }) {
+export function Confetti({ match, watching, podium }: { match: Match | null; watching: boolean; podium: boolean }) {
   const holder = useRef<HTMLDivElement>(null);
-  const active = useRef<string | null>(null);
+  const previous = useRef<string | null>(null);
+  const armed = useRef(false);
   const id = match?.matchId;
   const ended = match?.endedAt;
   useEffect(() => {
-    if (!watching) active.current = null;
+    if (!watching) previous.current = null;
     // 発表時にソケットが閉じても、再取得まで観戦していた対戦を覚えておく。
     if (!id) return;
-    if (!ended) {
-      active.current = id;
-      return;
-    }
-    const publish = active.current === id;
-    active.current = null;
-    if (
-      !publish ||
-      !holder.current ||
-      Date.now() - ended * 1000 >= podiumDuration ||
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    )
-      return;
+    // 中継中に別卓の発表へ切り替わった場合も対象にする。初回接続で届いた結果は再演しない。
+    if (previous.current !== id) armed.current = previous.current !== null;
+    previous.current = id;
+    if (!ended) armed.current = true;
+    if (!podium || !armed.current) return;
+    armed.current = false;
+    if (!holder.current || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const animations = Array.from(holder.current.children, (node, i) => {
       const x = (i % 2 === 0 ? 1 : -1) * (15 + (i % 17) * 2.5);
       return node.animate(
@@ -39,8 +34,8 @@ export function Confetti({ match, watching }: { match: Match | null; watching: b
     return () => {
       for (const animation of animations) animation.cancel();
     };
-  }, [id, ended, watching]);
-  if (!ended) return null;
+  }, [id, ended, watching, podium]);
+  if (!podium) return null;
   return (
     <div ref={holder} className="confetti" aria-hidden="true">
       {pieces.map((i) => (

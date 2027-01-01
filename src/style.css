@@ -1008,6 +1008,59 @@ footer .track {
 .score span.large-score:last-child {
   font-size: 1.65cqw;
 }
+.score-category {
+  display: flex;
+  gap: 1.2cqw;
+  align-items: center;
+  color: #15305e;
+  font-size: 2.5cqw;
+  line-height: 1.3;
+  margin: 0 0 1cqw;
+}
+.category-count {
+  background: var(--blue);
+  color: white;
+  font-size: 1.7cqw;
+  border-radius: 0.5cqw;
+  padding: 0.25cqw 0.8cqw;
+}
+.score-category + .board-content .scores {
+  height: 19cqw;
+}
+.scores[data-stacked="true"] {
+  grid-template-columns: minmax(0, 1fr);
+}
+.score-delta {
+  flex: none;
+  color: #086e53;
+  margin-left: auto;
+}
+.score-delta[data-negative="true"] {
+  color: #a93928;
+}
+.score .score-delta + span.ready:last-child {
+  text-align: right;
+  min-width: 12cqw;
+  margin-left: 0;
+}
+.score-delta + span small {
+  font-size: 1.45cqw;
+  color: #53637c;
+}
+/* 大きな加減点や累計で参加者名が消えないよう、数値だけを上下に置く。 */
+.score:has(.score-delta[data-long="true"], .score-delta + .large-score) {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 0 1cqw;
+  line-height: 1.15;
+}
+.score:has(.score-delta[data-long="true"], .score-delta + .large-score) :is(.avatar, b) {
+  grid-row: 1 / 3;
+}
+.score:has(.score-delta[data-long="true"], .score-delta + .large-score) :is(.score-delta, span.ready:last-child) {
+  font-size: 1.65cqw;
+  grid-column: 3;
+}
 .pages {
   text-align: right;
   font-size: 1.5cqw;
