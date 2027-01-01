@@ -11,7 +11,7 @@ import { ShelfPanel } from "./ShelfPanel.tsx";
 import type { Work } from "./catalog.ts";
 import type { Mode } from "./director.ts";
 import type { ScreenState } from "./session.ts";
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { lazy, Suspense, useCallback, useEffect, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { displayPreferences } from "./preferences.ts";
 import { restoreControls, saveEndTime } from "./endTime.ts";
@@ -85,6 +85,8 @@ function Workspace({ track, children }: { track: Playback | null; children: Reac
   );
 }
 
+const RehearsalPanel = import.meta.env.DEV ? lazy(() => import("./RehearsalPanel.tsx")) : null;
+
 function Controls() {
   const [id] = useState(() => {
     const value = sessionStorage.getItem("channel") ?? crypto.randomUUID();
@@ -116,6 +118,7 @@ function Controls() {
         : { ...previous, director: { ...previous.director, mode, modeStartedAt } },
     );
   }, []);
+  const displayed = state.rehearsal?.director ?? state.director;
   const [music] = useState(() => new BroadcastChannel(`${id}:music`));
   useEffect(() => () => music.close(), [music]);
   useEffect(() => broadcast(music, track), [music, track]);
@@ -128,20 +131,29 @@ function Controls() {
         </h1>
         <DisplayLink id={id} />
       </div>
+      {RehearsalPanel && (
+        <Suspense fallback={null}>
+          <RehearsalPanel
+            run={state.rehearsal}
+            watching={!!state.watch}
+            onChange={(rehearsal) => setState((previous) => ({ ...previous, rehearsal }))}
+          />
+        </Suspense>
+      )}
       <Workspace track={track}>
         <section>
           <Screen state={state} />
           <Player onChange={setTrack} />
         </section>
         <section className="panel settings">
-          <fieldset className="modes" disabled={!!state.watch}>
+          <fieldset className="modes" disabled={!!state.watch || !!state.rehearsal}>
             <legend>表示モード</legend>
             {modes.map(({ mode, name, key }) => (
               <button
                 type="button"
                 key={mode}
                 aria-keyshortcuts={key}
-                aria-pressed={state.director.mode === mode}
+                aria-pressed={displayed.mode === mode}
                 onKeyDown={(event) => {
                   const next = shortcut(event.nativeEvent);
                   if (!next) return;
@@ -162,10 +174,12 @@ function Controls() {
           <label>
             終了時刻
             <input
+              key={state.rehearsal ? `rehearsal-${displayed.endsAt}` : "real"}
               type="time"
+              disabled={!!state.rehearsal}
               aria-label="終了時刻（日本時間）"
               title="日本時間"
-              defaultValue={state.director.endsAt === null ? "" : japanTime(state.director.endsAt).slice(11, 16)}
+              defaultValue={displayed.endsAt === null ? "" : japanTime(displayed.endsAt).slice(11, 16)}
               onChange={(e) => {
                 const endsAt = endOfSession(Date.now(), e.currentTarget.value);
                 saveEndTime(sessionStorage, endsAt);

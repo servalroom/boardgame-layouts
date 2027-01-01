@@ -1,3 +1,4 @@
+import { rehearsalNow } from "./rehearsal.ts";
 import { Confetti } from "./Confetti.tsx";
 import { Icon } from "./Icon.tsx";
 import { Scoreboard } from "./Scoreboard.tsx";
@@ -169,18 +170,30 @@ const CoverBackground = memo(function CoverBackground({ games }: { games: Work[]
 });
 
 export const Screen = memo(function Screen({ state }: { state: ScreenState }) {
-  const { games, director } = state;
-  const [now, setNow] = useState(Date.now);
-  useEffect(() => {
+  const { games } = state;
+  const [realTime, setRealTime] = useState(Date.now);
+  // 再戦待ちでは購読を保ったまま仮想時刻に戻す。発表の終了判定には実時刻を使う。
+  const match = visibleMatch(state.watch, realTime);
+  const waiting = state.watch?.snapshot && resultOver(state.watch.snapshot.match, realTime);
+  const watching = state.watch && !waiting;
+  const rehearsal = import.meta.env.DEV && !watching ? state.rehearsal : undefined;
+  const director = rehearsal?.director ?? state.director;
+  const now = rehearsal ? rehearsalNow(rehearsal, realTime) : realTime;
+  useLayoutEffect(() => {
     let timer: number;
     const tick = () => {
       window.clearTimeout(timer);
-      const current = Date.now();
-      setNow(current);
+      const realNow = Date.now();
+      const current = rehearsal ? rehearsalNow(rehearsal, realNow) : realNow;
+      setRealTime(realNow);
+      if (rehearsal?.rate === 0) return;
       // 別々の時刻に開いた画面でも次の秒境界で描画を揃える。
-      const active = visibleMatch(state.watch, current);
-      const pageDelay = active?.endedAt ? scorePage(active, current, false).nextDelay : Infinity;
-      timer = window.setTimeout(tick, Math.min(pageDelay, nextTickDelay(director, current)));
+      const active = visibleMatch(state.watch, realNow);
+      const pageDelay = active?.endedAt ? scorePage(active, realNow, false).nextDelay : Infinity;
+      timer = window.setTimeout(
+        tick,
+        Math.min(pageDelay, Math.ceil(nextTickDelay(director, current) / (rehearsal?.rate ?? 1))),
+      );
     };
     tick();
     window.addEventListener("pageshow", tick);
@@ -190,11 +203,8 @@ export const Screen = memo(function Screen({ state }: { state: ScreenState }) {
       window.removeEventListener("pageshow", tick);
       document.removeEventListener("visibilitychange", tick);
     };
-  }, [director, state.watch]);
+  }, [director, state.watch, rehearsal]);
 
-  const match = visibleMatch(state.watch, now);
-  const waiting = state.watch?.snapshot && resultOver(state.watch.snapshot.match, now);
-  const watching = state.watch && !waiting;
   const background = watching ? "white" : state.background;
   const showQR = !!(watching && state.watch?.showQR && match && !match.endedAt);
   const largeQR = showQR && match && (!match.live || !match.players.length);

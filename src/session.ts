@@ -1,9 +1,11 @@
 import type { Watch } from "./watch.ts";
 import type { Work } from "./catalog.ts";
+import type { Rehearsal } from "./rehearsal.ts";
 import type { DirectorState } from "./director.ts";
 
 export type ScreenState = {
   director: DirectorState;
+  rehearsal?: Rehearsal;
   watch: Watch | null;
   games: Work[];
   inset: number;
