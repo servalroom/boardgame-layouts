@@ -36,10 +36,20 @@ export function listenForWatchRequests(start: (room: Room) => void) {
     socket = undefined;
     old?.close();
   }
+  function scheduleRetry() {
+    retry = window.setTimeout(connect, delay);
+    delay = Math.min(delay * 2, 60000);
+  }
   function connect() {
     if (socket || !navigator.onLine) return;
     window.clearTimeout(retry);
-    const ws = new WebSocket(`${api.replace("https:", "wss:")}/venue/events`);
+    let ws: WebSocket;
+    try {
+      ws = new WebSocket(`${api.replace("https:", "wss:")}/venue/events`);
+    } catch {
+      scheduleRetry();
+      return;
+    }
     socket = ws;
     ws.onopen = () => {
       if (socket === ws) delay = 5000;
@@ -51,8 +61,7 @@ export function listenForWatchRequests(start: (room: Room) => void) {
       if (socket !== ws) return;
       cancel();
       socket = undefined;
-      retry = window.setTimeout(connect, delay);
-      delay = Math.min(delay * 2, 60000);
+      scheduleRetry();
     };
   }
   window.addEventListener("online", connect);
