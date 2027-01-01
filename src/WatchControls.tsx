@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { listenForWatchRequests } from "./venue.ts";
+import { useEffect, useState, useRef, useEffectEvent } from "react";
 import { requestShelf, ShelfError } from "./shelf.ts";
 import { followMatch, resultRemaining, rooms, type Room, type Watch } from "./watch.ts";
 import type { Dispatch, SetStateAction } from "react";
@@ -24,22 +25,47 @@ export function WatchControls({
   const [target, setTarget] = useState<Room | null>(null);
   const [status, setStatus] = useState("");
   const [loading, setLoading] = useState(false);
+  const listener = useRef<ReturnType<typeof listenForWatchRequests> | null>(null);
+  const listing = useRef<AbortController | null>(null);
+  function start(selected: Room) {
+    listener.current?.cancel();
+    if (target?.roomId === selected.roomId && target.matchId === selected.matchId) return;
+    listing.current?.abort();
+    setLoading(false);
+    setStatus("");
+    setChoices([]);
+    setTarget(selected);
+    setWatch({ snapshot: null, showQR: true });
+  }
+  const receive = useEffectEvent(start);
+  useEffect(() => {
+    const subscription = listenForWatchRequests(receive);
+    listener.current = subscription;
+    return () => {
+      listing.current?.abort();
+      subscription.stop();
+    };
+  }, []);
   async function list() {
+    const controller = new AbortController();
+    listing.current = controller;
     setLoading(true);
     setChoices([]);
     setStatus("");
     try {
-      const data = rooms.parse(await requestShelf("/rooms", new AbortController().signal));
+      const data = rooms.parse(await requestShelf("/rooms", controller.signal));
+      if (controller.signal.aborted) return;
       setChoices(data);
       if (!data.length) setStatus("観戦できる対戦はありません");
     } catch (error) {
+      if (controller.signal.aborted) return;
       setStatus(
         error instanceof ShelfError && error.status === 401
           ? "Shelf にログインしてください"
           : "対戦を取得できませんでした",
       );
     } finally {
-      setLoading(false);
+      if (!controller.signal.aborted) setLoading(false);
     }
   }
   useEffect(() => {
@@ -76,6 +102,7 @@ export function WatchControls({
             <button
               type="button"
               onClick={() => {
+                listener.current?.cancel();
                 setTarget(null);
                 setWatch(null);
               }}
@@ -105,9 +132,7 @@ export function WatchControls({
                 onChange={(e) => {
                   const selected = choices.find((item) => item.matchId === e.target.value);
                   if (!selected) return;
-                  setChoices([]);
-                  setTarget(selected);
-                  setWatch({ snapshot: null, showQR: true });
+                  start(selected);
                 }}
               >
                 <option value="" disabled>
