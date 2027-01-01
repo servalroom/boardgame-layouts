@@ -1,18 +1,9 @@
 import { listenForWatchRequests } from "./venue.ts";
 import { useEffect, useState, useRef, useEffectEvent } from "react";
 import { requestShelf, ShelfError } from "./shelf.ts";
-import { followMatch, resultRemaining, rooms, type Room, type Watch } from "./watch.ts";
+import { createRotation } from "./rotation.ts";
+import { rooms, type Room, type Watch } from "./watch.ts";
 import type { Dispatch, SetStateAction } from "react";
-
-function ResultLabel({ endedAt }: { endedAt: number }) {
-  const [waiting, setWaiting] = useState(() => resultRemaining(endedAt, Date.now()) === 0);
-  useEffect(() => {
-    const delay = resultRemaining(endedAt, Date.now());
-    const timer = window.setTimeout(() => setWaiting(true), delay);
-    return () => window.clearTimeout(timer);
-  }, [endedAt]);
-  return waiting ? "再戦待ち" : "結果発表中";
-}
 
 export function WatchControls({
   watch,
@@ -22,20 +13,28 @@ export function WatchControls({
   setWatch: Dispatch<SetStateAction<Watch | null>>;
 }) {
   const [choices, setChoices] = useState<Room[]>([]);
-  const [target, setTarget] = useState<Room | null>(null);
   const [status, setStatus] = useState("");
+  const [info, setInfo] = useState<{ room: Room | null; count: number; waiting: boolean }>({
+    room: null,
+    count: 0,
+    waiting: false,
+  });
+  const [rotation] = useState(() =>
+    createRotation(({ watch, ...next }) => {
+      setInfo(next);
+      setWatch(watch);
+    }, setStatus),
+  );
+
   const [loading, setLoading] = useState(false);
   const listener = useRef<ReturnType<typeof listenForWatchRequests> | null>(null);
   const listing = useRef<AbortController | null>(null);
   function start(selected: Room) {
-    listener.current?.cancel();
-    if (target?.roomId === selected.roomId && target.matchId === selected.matchId) return;
     listing.current?.abort();
     setLoading(false);
     setStatus("");
     setChoices([]);
-    setTarget(selected);
-    setWatch({ snapshot: null, showQR: true });
+    rotation.add(selected);
   }
   const receive = useEffectEvent(start);
   useEffect(() => {
@@ -44,8 +43,9 @@ export function WatchControls({
     return () => {
       listing.current?.abort();
       subscription.stop();
+      rotation.stop();
     };
-  }, []);
+  }, [rotation]);
   async function list() {
     const controller = new AbortController();
     listing.current = controller;
@@ -68,56 +68,40 @@ export function WatchControls({
       if (!controller.signal.aborted) setLoading(false);
     }
   }
-  useEffect(() => {
-    if (!target) return;
-    return followMatch(
-      target,
-      (snapshot) => setWatch((previous) => previous && { ...previous, snapshot }),
-      (message) => {
-        setTarget(null);
-        setWatch(null);
-        setStatus(message);
-      },
-      (next) => {
-        setWatch((previous) => previous && { ...previous, snapshot: null });
-        setTarget(next);
-      },
-    );
-  }, [target, setWatch]);
-
   const current = watch?.snapshot?.match;
-  const label = !current ? (
-    "接続を確認中…"
-  ) : current.endedAt ? (
-    <ResultLabel key={current.endedAt} endedAt={current.endedAt} />
-  ) : (
-    "観戦中"
-  );
+  const label = info.waiting ? "再戦待ち" : !current ? "接続を確認中…" : current.endedAt ? "結果発表中" : "観戦中";
   return (
     <div className="watch-controls">
-      {watch ? (
+      {watch || info.waiting ? (
         <>
           <div className="row">
-            <b>{label}</b>
+            <b>
+              {label}
+              {info.count > 1 && `（${info.count}卓）`}
+            </b>
             <button
               type="button"
               onClick={() => {
                 listener.current?.cancel();
-                setTarget(null);
+                rotation.stop();
+                setInfo({ room: null, count: 0, waiting: false });
                 setWatch(null);
               }}
             >
               観戦を終了
             </button>
           </div>
-          <label>
-            <input
-              type="checkbox"
-              checked={watch.showQR}
-              onChange={(e) => setWatch({ ...watch, showQR: e.target.checked })}
-            />
-            参加用 QR を表示
-          </label>
+          {info.count > 1 && <p>{info.room?.roomName}</p>}
+          {watch && !current?.endedAt && (
+            <label>
+              <input
+                type="checkbox"
+                checked={watch.showQR}
+                onChange={(e) => info.room && rotation.toggle(info.room.matchId, e.target.checked)}
+              />
+              参加用 QR を表示
+            </label>
+          )}
         </>
       ) : (
         <>
@@ -132,6 +116,7 @@ export function WatchControls({
                 onChange={(e) => {
                   const selected = choices.find((item) => item.matchId === e.target.value);
                   if (!selected) return;
+                  listener.current?.cancel();
                   start(selected);
                 }}
               >

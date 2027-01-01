@@ -68,7 +68,7 @@ export function visibleMatch(watch: Watch | null, now: number) {
 export function followMatch(
   target: Room,
   update: (value: Snapshot | null) => void,
-  end: (message: string) => void,
+  end: (message: string, unauthorized?: boolean) => void,
   rematch?: (room: Room) => void,
 ) {
   const path = `/rooms/${target.roomId}/matches/${target.matchId}`;
@@ -91,9 +91,9 @@ export function followMatch(
     window.removeEventListener("pageshow", resume);
     document.removeEventListener("visibilitychange", visible);
   }
-  function finish(message: string) {
+  function finish(message: string, unauthorized = false) {
     stop();
-    end(message);
+    end(message, unauthorized);
   }
   async function refresh() {
     if (stopped || !navigator.onLine) return;
@@ -126,7 +126,7 @@ export function followMatch(
     } catch (error) {
       if (controller.signal.aborted) return;
       if (error instanceof ShelfError) {
-        if ([401, 403].includes(error.status)) return finish("Shelf のログインを確認してください");
+        if ([401, 403].includes(error.status)) return finish("Shelf のログインを確認してください", true);
         if ([404, 410].includes(error.status)) return finish("対戦が終了しました");
       }
       update(null);

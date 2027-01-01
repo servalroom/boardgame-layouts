@@ -72,13 +72,20 @@ test("会場は現在の対戦だけを受け取り、古い通知・手動操�
   assert.equal(sockets.length, 2);
   socket.notify(room);
   assert.equal(waiting.length, 6);
+  const other = { ...room, roomId: crypto.randomUUID(), matchId: crypto.randomUUID() };
+  sockets[1].notify(room);
+  sockets[1].notify(other);
+  waiting[7](Response.json([room, other]));
+  waiting[6](Response.json([room, other]));
+  await flush();
+  assert.deepEqual(started, [next, other, room]);
   sockets[1].notify(room);
   listener.stop();
-  waiting[6](Response.json([room]));
+  waiting[8](Response.json([room]));
   browser.dispatchEvent(new Event("online"));
   await flush();
   assert.equal(sockets.length, 2);
-  assert.deepEqual(started, [next]);
+  assert.deepEqual(started, [next, other, room]);
 });
 
 function stubGlobals(t: TestContext, stubs: Record<string, unknown>) {
