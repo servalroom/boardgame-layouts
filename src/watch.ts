@@ -26,7 +26,16 @@ const published = details.extend({
   live: z.boolean(),
   endedAt: z.int().positive(),
   nextMatchId: z.uuid().nullable(),
-  players: z.array(player.extend({ ready: z.literal(true), points: z.int() })).min(1),
+  categories: z.array(z.string().trim().min(1).max(24)).min(2).max(8).optional().catch(undefined),
+  players: z
+    .array(
+      player.extend({
+        ready: z.literal(true),
+        points: z.int(),
+        breakdown: z.array(z.int()).min(2).max(8).optional().catch(undefined),
+      }),
+    )
+    .min(1),
 });
 const match = z.union([activeMatch, published]);
 export type Match = z.infer<typeof match>;
@@ -35,7 +44,29 @@ export type Watch = { snapshot: Snapshot | null; showQR: boolean };
 
 export function parseMatch(target: Room, data: unknown) {
   const value = match.parse(data);
-  return value.matchId === target.matchId && value.roomId === target.roomId ? value : null;
+  if (value.matchId !== target.matchId || value.roomId !== target.roomId) return null;
+  if (value.endedAt) {
+    const { categories, players } = value;
+    // 全員分の内訳が揃い、各累計を整数で扱えて確定得点に一致するときだけ段階表示する。
+    const complete =
+      !value.live &&
+      categories &&
+      new Set(categories).size === categories.length &&
+      players.every(({ breakdown, points }) => {
+        if (breakdown?.length !== categories.length) return false;
+        let total = 0;
+        for (const delta of breakdown) {
+          total += delta;
+          if (!Number.isSafeInteger(total)) return false;
+        }
+        return total === points;
+      });
+    if (!complete) {
+      delete value.categories;
+      for (const row of players) delete row.breakdown;
+    }
+  }
+  return value;
 }
 
 export const resultDuration = 60_000;
@@ -45,12 +76,19 @@ export function resultRemaining(endedAt: number, now: number) {
 export function resultOver(match: Match, now: number) {
   return !!match.endedAt && resultRemaining(match.endedAt, now) === 0;
 }
-export function scoreRows(match: Match) {
-  const rows = match.players.map((player, seat) => ({
-    ...player,
-    seat,
-    points: (match.live || match.endedAt) && "points" in player ? player.points : null,
-  }));
+export function scoreRows(match: Match, category?: number) {
+  const rows = match.players.map((player, seat) => {
+    const { displayName, ready, avatarUrl } = player;
+    const row = { displayName, ready, avatarUrl, seat };
+    if (category !== undefined && match.endedAt && "breakdown" in player && player.breakdown) {
+      const points = player.breakdown.slice(0, category + 1).reduce((sum, delta) => sum + delta, 0);
+      return { ...row, points, delta: player.breakdown[category] };
+    }
+    const points = (match.live || match.endedAt) && "points" in player ? player.points : null;
+    return { ...row, points, delta: null };
+  });
+  // 項目発表中は参加順を保ち、確定得点や勝者を先に並び順から推測させない。
+  if (category !== undefined) return rows.map((row) => ({ ...row, winner: false }));
   if (match.live || match.endedAt)
     rows.sort((a, b) => {
       if (a.points === null) return b.points === null ? 0 : 1;
@@ -202,22 +240,51 @@ export function followMatch(
 }
 
 export const podiumDuration = 6000;
+const categoryDuration = 4000;
+
+// 発表時刻を起点に各項目、勝者紹介、結果一覧を計算し、再接続後も同じ60秒枠の途中から再開する。
+function resultStage(match: Match, now: number) {
+  if (!match.endedAt) return { category: null, podium: false, position: null, duration: 0, quietUntil: 0 };
+  const elapsed = Math.max(0, now - match.endedAt * 1000);
+  const names = match.categories ?? [];
+  const podiumStart = names.length * categoryDuration;
+  const podiumEnd = podiumStart + podiumDuration;
+  const quietUntil = match.endedAt * 1000 + podiumEnd;
+  if (elapsed < podiumStart) {
+    const index = Math.floor(elapsed / categoryDuration);
+    const category = { name: names[index], index, count: names.length };
+    return { category, podium: false, position: elapsed % categoryDuration, duration: categoryDuration, quietUntil };
+  }
+  const podium = elapsed < podiumEnd;
+  return {
+    category: null,
+    podium,
+    position: elapsed - (podium ? podiumStart : podiumEnd),
+    duration: podium ? podiumDuration : resultDuration - podiumEnd,
+    quietUntil,
+  };
+}
+
 export function scorePage(match: Match, now: number, join: boolean) {
-  const rows = scoreRows(match);
-  const elapsed = match.endedAt ? Math.max(0, now - match.endedAt * 1000) : null;
-  const podium = elapsed !== null && elapsed < podiumDuration;
+  const { category, podium, position, duration, quietUntil } = resultStage(match, now);
+  const rows = scoreRows(match, category?.index);
   const players = podium ? rows.filter((p) => p.winner) : rows;
   const size = join || podium ? 4 : 8;
   const pages = Math.max(1, Math.ceil(players.length / size));
-  // 発表後のページは再接続時も発表時刻を起点にする。
-  const duration = podium ? podiumDuration : resultDuration - podiumDuration;
-  const position = elapsed === null ? null : elapsed - (podium ? 0 : podiumDuration);
   const page =
     position === null
       ? Math.floor(now / 10000) % pages
       : Math.min(pages - 1, Math.floor((position * pages) / duration));
   const nextDelay = position === null ? Infinity : Math.max(1, Math.ceil(((page + 1) * duration) / pages) - position);
-  return { podium, page, pages, nextDelay, players: players.slice(page * size, (page + 1) * size) };
+  return {
+    category,
+    podium,
+    quietUntil,
+    page,
+    pages,
+    nextDelay,
+    players: players.slice(page * size, (page + 1) * size),
+  };
 }
 
 export function countPoints(from: number, to: number, progress: number) {

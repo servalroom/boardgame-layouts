@@ -1,9 +1,19 @@
 import { QRCodeSVG } from "qrcode.react";
-import { scorePage, countPoints, type Match } from "./watch.ts";
+import { type scorePage, countPoints, type Match } from "./watch.ts";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
-export function Scoreboard({ match, now, join, cover }: { match: Match; now: number; join?: string; cover?: string }) {
-  const { players, page, pages, podium } = scorePage(match, now, !!join);
+export function Scoreboard({
+  match,
+  scores,
+  join,
+  cover,
+}: {
+  match: Match;
+  scores: ReturnType<typeof scorePage>;
+  join?: string;
+  cover?: string;
+}) {
+  const { players, page, pages, podium, category } = scores;
   return (
     <div className="scoreboard">
       <div className="board-heading">
@@ -33,6 +43,14 @@ export function Scoreboard({ match, now, join, cover }: { match: Match; now: num
           <h2>{match.title}</h2>
         </div>
       </div>
+      {category && (
+        <h3 className="score-category">
+          <span className="category-count">
+            {category.index + 1} / {category.count}
+          </span>
+          {category.name}
+        </h3>
+      )}
       {podium ? (
         <section className="podium">
           <h3>おめでとう！</h3>
@@ -57,7 +75,7 @@ export function Scoreboard({ match, now, join, cover }: { match: Match; now: num
           {!players.length ? (
             <div className="waiting">参加者を待っています</div>
           ) : (
-            <div className="scores">
+            <div className="scores" data-stacked={!!category && players.length <= 4}>
               {players.map((player, index) => (
                 <Score key={player.seat} player={player} index={index} />
               ))}
@@ -121,7 +139,7 @@ function Points({ points }: { points: number }) {
 }
 
 function Score({ player, index }: { player: Row; index: number }) {
-  const { displayName: name, points, ready, winner } = player;
+  const { displayName: name, points, ready, winner, delta } = player;
   const row = useRef<HTMLDivElement>(null);
   const last = useRef({ index, name });
   const remaining = useRef({ x: 0, y: 0 });
@@ -182,7 +200,14 @@ function Score({ player, index }: { player: Row; index: number }) {
       <Avatar player={player} />
       {winner && <strong>勝者</strong>}
       <b title={name}>{name}</b>
+      {delta !== null && (
+        <div className="score-delta" data-negative={delta < 0} data-long={String(delta / 100).length > 7}>
+          {delta > 0 ? "+" : ""}
+          {delta / 100}
+        </div>
+      )}
       <span className={points !== null && String(points / 100).length > 7 ? "ready large-score" : ready ? "ready" : ""}>
+        {delta !== null && <small>累計 </small>}
         {points !== null ? <Points key={name} points={points} /> : ready ? "入力済み" : "未入力"}
       </span>
     </div>

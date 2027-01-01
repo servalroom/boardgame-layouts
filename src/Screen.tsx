@@ -2,7 +2,7 @@ import { rehearsalNow } from "./rehearsal.ts";
 import { Confetti } from "./Confetti.tsx";
 import { Icon } from "./Icon.tsx";
 import { Scoreboard } from "./Scoreboard.tsx";
-import { podiumDuration, scorePage, resultOver, visibleMatch } from "./watch.ts";
+import { scorePage, resultOver, visibleMatch } from "./watch.ts";
 import { gameLink, shelf } from "./shelf.ts";
 import { Track } from "./Track.tsx";
 import type { ScreenState } from "./session.ts";
@@ -208,6 +208,7 @@ export const Screen = memo(function Screen({ state }: { state: ScreenState }) {
   const background = watching ? "white" : state.background;
   const showQR = !!(watching && state.watch?.showQR && match && !match.endedAt);
   const largeQR = showQR && match && (!match.live || !match.players.length);
+  const scores = match && scorePage(match, now, !!largeQR);
   const { clock, remainingMinutes, scene, colonOn, leaving } = displayAt(
     watching ? { ...director, mode: "clock", watchingMatchId: match?.matchId ?? null } : director,
     games,
@@ -271,11 +272,11 @@ export const Screen = memo(function Screen({ state }: { state: ScreenState }) {
                 </div>
               )}
             </header>
-            {match ? (
+            {match && scores ? (
               <Scoreboard
                 key={match.matchId}
                 match={match}
-                now={now}
+                scores={scores}
                 join={largeQR ? link.url : undefined}
                 cover={games.find((game) => game.id === match.gameId)?.cover}
               />
@@ -323,7 +324,7 @@ export const Screen = memo(function Screen({ state }: { state: ScreenState }) {
                 )}
               </div>
             )}
-            <Confetti match={match} watching={!!watching} />
+            <Confetti match={match} watching={!!watching} podium={!!scores?.podium} />
             <footer>
               {(!watching || (showQR && !largeQR)) && (
                 <div className="qr">
@@ -331,7 +332,7 @@ export const Screen = memo(function Screen({ state }: { state: ScreenState }) {
                   {link.label}
                 </div>
               )}
-              <Track quietUntil={match?.endedAt ? match.endedAt * 1000 + podiumDuration : 0} />
+              <Track quietUntil={scores?.quietUntil ?? 0} />
             </footer>
           </div>
         </div>
