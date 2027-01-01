@@ -1,3 +1,23 @@
+a svg {
+  vertical-align: middle;
+}
+.feature-meta svg {
+  color: #526078;
+}
+@font-face {
+  font-family: Inter;
+  font-weight: 400;
+  font-display: swap;
+  src: url("@fontsource/inter/files/inter-latin-400-normal.woff2") format("woff2");
+  unicode-range: U+0030-0039;
+}
+@font-face {
+  font-family: Inter;
+  font-weight: 700;
+  font-display: swap;
+  src: url("@fontsource/inter/files/inter-latin-700-normal.woff2") format("woff2");
+  unicode-range: U+0030-0039;
+}
 .frame {
   container-type: inline-size;
 }
@@ -7,8 +27,8 @@
 body {
   margin: 0;
   font:
-    16px Arial,
-    "Noto Sans CJK JP",
+    16px Inter,
+    "Noto Sans JP",
     sans-serif;
   background: #f3f6fb;
   color: #101d37;
@@ -138,11 +158,11 @@ header,
 footer {
   font-size: 2.1cqw;
 }
-header {
+header:has(.stamp) {
   border-bottom: 0.14cqw solid #cbd8ef;
 }
 .screen:is(.day, .night, .sunset) > header,
-.covers:has(img:not([hidden])) + header {
+.covers:has(img:not([hidden])) + header:has(.stamp) {
   border-bottom: none;
 }
 .center {
@@ -150,20 +170,20 @@ header {
   gap: 3cqw;
 }
 :where(.center) time {
-  font-size: 18cqw;
+  font-size: 17cqw;
   letter-spacing: -0.05em;
 }
 aside {
   background: #ecf2ff;
   border-radius: 1.6cqw;
   padding: 2.3cqw;
-  color: #123caf;
+  color: var(--remaining);
   width: 37.5cqw;
   font-size: 2cqw;
   flex: none;
 }
 strong {
-  font-size: 7cqw;
+  font-size: 5.3cqw;
 }
 @media (max-width: 850px) {
   .workspace {
@@ -197,8 +217,8 @@ input[type="checkbox"] {
 .flip {
   display: flex;
   align-items: center;
-  gap: 0.65cqw;
-  font-size: 13cqw;
+  gap: 1.3cqw;
+  font-size: 12.2cqw;
   letter-spacing: 0;
   color: #263750;
 }
@@ -214,8 +234,24 @@ input[type="checkbox"] {
     0 0.45cqw #101e30,
     0 0.9cqw 1.4cqw #11245520;
 }
-.flip b {
-  font-size: 8cqw;
+time {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.13em;
+}
+.colon {
+  display: flex;
+  flex-direction: column;
+  height: 0.42em;
+  justify-content: space-between;
+}
+.colon::before,
+.colon::after {
+  content: "";
+  background: currentColor;
+  border-radius: 50%;
+  width: 0.1em;
+  height: 0.1em;
 }
 .choices {
   border-top: 0.12cqw solid #afc3f0;
@@ -262,7 +298,7 @@ input[type="checkbox"] {
 }
 .stamp small {
   font-size: 2.25cqw;
-  color: var(--blue);
+  color: var(--remaining);
   margin-right: 2cqw;
 }
 .feature {
@@ -366,7 +402,7 @@ input[type="checkbox"] {
 .track div {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
 }
 .row + .row {
   margin-top: 12px;
@@ -443,8 +479,12 @@ input[type="checkbox"] {
 .track progress {
   display: block;
   width: 100%;
-  height: 1cqw;
-  accent-color: var(--blue);
+  appearance: none;
+  border: none;
+  background: #d4dce7;
+  border-radius: 1cqw;
+  overflow: hidden;
+  height: 0.56cqw;
   margin-top: 0.6cqw;
 }
 @media (min-width: 851px) and (max-height: 820px) {
@@ -531,6 +571,15 @@ footer .track {
   color: var(--blue);
   font-size: 1.85cqw;
 }
+.feature-meta,
+.feature-meta span {
+  display: flex;
+  align-items: center;
+  gap: 3cqw;
+}
+.feature-meta span {
+  gap: 0.85cqw;
+}
 .table-title span:first-child,
 .scoreboard h2,
 .score b {
@@ -608,11 +657,14 @@ footer .track {
 .clock-remaining {
   position: absolute;
   top: 82%;
-  color: var(--blue);
+  color: var(--remaining);
   font-size: 3.6cqw;
 }
-.feature-meta {
-  display: block;
+.screen {
+  --remaining: #526078;
+}
+.screen[data-late="true"] {
+  --remaining: #a45e07;
 }
 @keyframes card-in {
   from {
@@ -704,4 +756,68 @@ footer .track {
   .score {
     animation: row-in 460ms var(--ease-out) backwards;
   }
+}
+
+.track progress::-webkit-progress-bar {
+  background: #d4dce7;
+}
+.track progress::-webkit-progress-value {
+  background: var(--blue);
+}
+.track progress::-moz-progress-bar {
+  background: var(--blue);
+}
+.music[data-dragging="true"] {
+  outline: 2px dashed var(--blue);
+  background: #eef4ff;
+}
+.music .track-title {
+  flex: 1;
+  min-width: 4em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.drop-hint {
+  color: #526078;
+  font-size: 13px;
+}
+.music .seek {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.music .seek input {
+  flex: 1;
+  min-width: 60px;
+}
+.music label {
+  gap: 6px;
+}
+@media (min-width: 851px) and (max-height: 820px) {
+  .workspace > section:first-child {
+    min-width: 0;
+  }
+  .controls .frame {
+    max-width: max(420px, calc((100dvh - 222px) * 16 / 9));
+    margin: auto;
+  }
+  .music {
+    font-size: 14px;
+  }
+  .workspace > .panel {
+    padding: 16px;
+  }
+  .workspace > .panel :is(input, select, button) {
+    padding-block: 7px;
+  }
+  .panel > label + label {
+    margin-top: 10px;
+  }
+}
+.colon i {
+  position: absolute;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
 }

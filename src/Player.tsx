@@ -1,7 +1,11 @@
-import { useRef, useState, useEffect } from "react";
-import { readTitle, playback, type Playback } from "./music.ts";
+import { PlaybackContext } from "./Track.tsx";
+import { useRef, useState, useEffect, useContext } from "react";
+import { audioFiles, adjacentTrack, timestamp, readTitle, playback, type Playback } from "./music.ts";
 
 export function Player({ onChange }: { onChange: (track: Playback | null) => void }) {
+  const track = useContext(PlaybackContext);
+  const [dragging, setDragging] = useState(false);
+  const [volume, setVolume] = useState(100);
   const element = useRef<HTMLAudioElement>(null);
   const [files, setFiles] = useState<File[]>([]);
   const [index, setIndex] = useState(0);
@@ -51,11 +55,33 @@ export function Player({ onChange }: { onChange: (track: Playback | null) => voi
     });
     if (start) void play(audio);
   }
-  function next(start: boolean) {
-    load(files, (index + 1) % files.length, start);
+  function choose(input: FileList) {
+    const list = audioFiles(input);
+    if (!list.length) return setError("MP3 または WAV を選択してください。");
+    setFiles(list);
+    load(list, 0, false);
+  }
+  function move(step: 1 | -1, start = playing) {
+    load(files, adjacentTrack(index, files.length, step), start);
   }
   return (
-    <section className="panel music">
+    <section
+      aria-label="BGM"
+      className="panel music"
+      data-dragging={dragging}
+      onDragOver={(e) => {
+        e.preventDefault();
+        setDragging(true);
+      }}
+      onDragLeave={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDragging(false);
+      }}
+      onDrop={(e) => {
+        e.preventDefault();
+        setDragging(false);
+        choose(e.dataTransfer.files);
+      }}
+    >
       {/* biome-ignore lint/a11y/useMediaCaption: 幹事が選択したローカル BGM の再生専用 */}
       <audio
         ref={element}
@@ -63,7 +89,7 @@ export function Player({ onChange }: { onChange: (track: Playback | null) => voi
         onPause={(e) => update(e.currentTarget)}
         onTimeUpdate={(e) => update(e.currentTarget)}
         onDurationChange={(e) => update(e.currentTarget)}
-        onEnded={() => next(true)}
+        onEnded={() => move(1, true)}
         onError={() => {
           if (files.length) setError("この音源は再生できません。");
         }}
@@ -77,22 +103,18 @@ export function Player({ onChange }: { onChange: (track: Playback | null) => voi
             accept=".mp3,.wav"
             multiple
             onChange={(e) => {
-              const list = Array.from(e.currentTarget.files ?? []).filter((f) => /\.(mp3|wav)$/i.test(f.name));
+              if (e.currentTarget.files?.length) choose(e.currentTarget.files);
               e.currentTarget.value = "";
-              if (!list.length) {
-                setError("MP3 または WAV を選択してください。");
-                return;
-              }
-              setFiles(list);
-              load(list, 0, false);
             }}
           />
         </label>
+        <span className="drop-hint">MP3・WAV をドロップ</span>
         {files.length > 0 && (
           <>
             <span>
               {index + 1} / {files.length}
             </span>
+            <b className="track-title">{track?.title ?? files[index]?.name}</b>
             <button
               type="button"
               onClick={() => {
@@ -105,8 +127,32 @@ export function Player({ onChange }: { onChange: (track: Playback | null) => voi
           </>
         )}
       </div>
-      {!files.length ? <p>MP3・WAV を複数選択できます。操作画面を再読み込みしたら音源を選び直してください。</p> : null}
+      {!files.length ? <p>複数選択できます。操作画面を再読み込みしたら音源を選び直してください。</p> : null}
+      {files.length > 0 && (
+        <div className="row seek">
+          {timestamp(track?.elapsed ?? 0)}
+          <input
+            type="range"
+            aria-label="再生位置"
+            min={0}
+            max={track?.duration || 1}
+            value={track?.elapsed ?? 0}
+            disabled={!track?.duration}
+            onChange={(e) => {
+              const audio = element.current;
+              if (audio && Number.isFinite(audio.duration)) {
+                audio.currentTime = e.currentTarget.valueAsNumber;
+                update(audio);
+              }
+            }}
+          />
+          {timestamp(track?.duration ?? 0)}
+        </div>
+      )}
       <div className="row" hidden={!files.length}>
+        <button type="button" onClick={() => move(-1)}>
+          前の曲
+        </button>
         <button
           className="play"
           type="button"
@@ -119,7 +165,7 @@ export function Player({ onChange }: { onChange: (track: Playback | null) => voi
         >
           {playing ? "一時停止" : "再生"}
         </button>
-        <button type="button" onClick={() => next(playing)}>
+        <button type="button" onClick={() => move(1)}>
           次の曲
         </button>
         <select
@@ -135,11 +181,13 @@ export function Player({ onChange }: { onChange: (track: Playback | null) => voi
           音量
           <input
             type="range"
-            defaultValue="100"
+            value={volume}
             onChange={(e) => {
+              setVolume(e.target.valueAsNumber);
               if (element.current) element.current.volume = e.target.valueAsNumber / 100;
             }}
           />
+          {volume}%
         </label>
         <label>
           <input

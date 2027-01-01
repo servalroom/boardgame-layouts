@@ -1,3 +1,4 @@
+import { Icon } from "./Icon.tsx";
 import { useEffect, useState } from "react";
 import type { Work } from "./catalog.ts";
 import { parseGames, requestShelf, shelf, ShelfError } from "./shelf.ts";
@@ -33,7 +34,7 @@ export function ShelfPanel({ onLoad }: { onLoad: (games: Work[]) => void }) {
   return (
     <div className="shelf">
       <a href={shelf} target="_blank" rel="noopener noreferrer">
-        Shelf ↗
+        Shelf <Icon name="external" />
       </a>
       <span role="status">{status}</span>
       <button type="button" disabled={busy} onClick={() => setRevision((n) => n + 1)}>

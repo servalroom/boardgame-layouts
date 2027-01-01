@@ -1,10 +1,11 @@
+import { Icon } from "./Icon.tsx";
 import { Scoreboard } from "./Scoreboard.tsx";
 import { visibleMatch } from "./watch.ts";
 import { gameLink, shelf } from "./shelf.ts";
 import { Track } from "./Track.tsx";
 import type { ScreenState } from "./session.ts";
 import { QRCodeSVG } from "qrcode.react";
-import { displayAt, nextTickDelay } from "./director.ts";
+import { displayAt, nextTickDelay, remainingText } from "./director.ts";
 import { duration, landscape, type Work } from "./catalog.ts";
 import { memo, useEffect, useState } from "react";
 
@@ -13,7 +14,9 @@ function Clock({ clock, digits }: { clock: string; digits: ScreenState["digits"]
     return (
       <time dateTime={clock}>
         {clock.slice(0, 2)}
-        <span className="colon">:</span>
+        <span className="colon">
+          <i>:</i>
+        </span>
         {clock.slice(3)}
       </time>
     );
@@ -21,13 +24,16 @@ function Clock({ clock, digits }: { clock: string; digits: ScreenState["digits"]
     <time className="flip" dateTime={clock}>
       <span>{clock[0]}</span>
       <span>{clock[1]}</span>
-      <b className="colon">:</b>
+      <b className="colon">
+        <i>:</i>
+      </b>
       <span>{clock[3]}</span>
       <span>{clock[4]}</span>
     </time>
   );
 }
 function Feature({ work, index, total }: { work: Work; index: number; total: number }) {
+  const length = duration(work);
   return (
     <div className="center feature">
       <span className="box-art" aria-hidden="true">
@@ -49,7 +55,20 @@ function Feature({ work, index, total }: { work: Work; index: number; total: num
       </small>
       <div>
         <h2>{work.title}</h2>
-        <span className="feature-meta">{[work.players, duration(work)].filter(Boolean).join("　")}</span>
+        <span className="feature-meta">
+          {work.players && (
+            <span>
+              <Icon name="people" />
+              {work.players}
+            </span>
+          )}
+          {length && (
+            <span>
+              <Icon name="clock" />
+              {length}
+            </span>
+          )}
+        </span>
       </div>
     </div>
   );
@@ -92,6 +111,7 @@ export const Screen = memo(function Screen({ state }: { state: ScreenState }) {
   return (
     <div className="frame">
       <div
+        data-late={remainingMinutes !== null && remainingMinutes <= 15}
         data-colon-on={colonOn}
         data-leaving={leaving}
         className={`screen ${background === "scenery" ? landscape(clock) : ""}`}
@@ -115,7 +135,7 @@ export const Screen = memo(function Screen({ state }: { state: ScreenState }) {
           さーばるボドゲ部
           {(scene.kind === "showcase" || match) && (
             <div className="stamp">
-              {remainingMinutes !== null && <small>残り {remainingMinutes} 分</small>}
+              {remainingMinutes !== null && <small>残り {remainingText(remainingMinutes)}</small>}
               <Clock clock={clock} digits="bold" />
             </div>
           )}
@@ -132,7 +152,7 @@ export const Screen = memo(function Screen({ state }: { state: ScreenState }) {
                 <aside>
                   残り
                   <div>
-                    <strong>{remainingMinutes}</strong> 分
+                    <strong>{remainingText(remainingMinutes)}</strong>
                   </div>
                   <div className="choices">
                     今から遊べるゲーム候補
@@ -145,7 +165,7 @@ export const Screen = memo(function Screen({ state }: { state: ScreenState }) {
                   </div>
                 </aside>
               ) : (
-                <div className="clock-remaining">残り {remainingMinutes} 分</div>
+                <div className="clock-remaining">残り {remainingText(remainingMinutes)}</div>
               ))}
           </div>
         )}
