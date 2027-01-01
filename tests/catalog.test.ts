@@ -1,4 +1,4 @@
-import { displayTitle } from "../src/catalog.ts";
+import { coverStrip, displayTitle } from "../src/catalog.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { duration, landscape } from "../src/catalog.ts";
@@ -26,4 +26,17 @@ test("長い作品名だけ副題と拡張名の境界で改行する", () => {
     displayTitle("潮風の航路 〜忘れられた灯台の物語〜　拡張セット 海の街"),
     "潮風の航路\n〜忘れられた灯台の物語〜\n拡張セット 海の街",
   );
+});
+
+test("背景は失敗画像と重複を除き、少数でも一周が画面幅を満たす", () => {
+  const works = ["a", "a", "b", "c", undefined].map((cover, i) => ({
+    id: String(i),
+    title: "作品",
+    cover,
+    playTimeMax: null,
+  }));
+  assert.deepEqual(coverStrip(works, new Set()), ["a", "b", "c"]);
+  assert.deepEqual(coverStrip(works, new Set(["b"])), ["a", "c", "a", "c"]);
+  assert.deepEqual(coverStrip(works, new Set(["a", "c"])), ["b"]);
+  assert.deepEqual(coverStrip(works, new Set(["a", "b", "c"])), []);
 });

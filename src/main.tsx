@@ -139,7 +139,8 @@ function Controls() {
             >
               <option value="white">白地</option>
               <option value="scenery">時間帯の風景</option>
-              <option value="covers">箱絵</option>
+              <option value="covers">箱絵（横スクロール）</option>
+              <option value="tone">箱絵の色</option>
             </select>
           </label>
           <label>
