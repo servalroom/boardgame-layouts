@@ -14,10 +14,15 @@ export function playback(
   };
 }
 
-// 再接続や勝者発表が終わってから、過去の曲紹介を始めない。
-export function titleDuration(startedAt: number | null, connectedAt: number, now: number, quietUntil: number) {
-  if (startedAt === null || startedAt <= connectedAt || startedAt < quietUntil || startedAt > now) return 0;
-  return Math.max(0, startedAt + 4000 - now);
+export function createTitleTimer(connectedAt: number) {
+  // 観戦を早く終了しても、勝者発表で抑止した曲は紹介し直さない。
+  let suppressedAt: number | null = null;
+  return (startedAt: number | null, now: number, quietUntil: number) => {
+    if (startedAt === null || startedAt <= connectedAt || startedAt > now) return 0;
+    if (startedAt < quietUntil) suppressedAt = startedAt;
+    if (startedAt === suppressedAt) return 0;
+    return Math.max(0, startedAt + 4000 - now);
+  };
 }
 
 export function timestamp(seconds: number) {

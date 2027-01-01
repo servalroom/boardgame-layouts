@@ -1,21 +1,21 @@
 import { Icon } from "./Icon.tsx";
 import { createContext, useContext, useState, useEffect } from "react";
-import { timestamp, titleDuration, type Playback } from "./music.ts";
+import { timestamp, createTitleTimer, type Playback } from "./music.ts";
 
 export const PlaybackContext = createContext<Playback | null>(null);
 
 export function Track({ quietUntil }: { quietUntil: number }) {
   const track = useContext(PlaybackContext);
-  const [connectedAt] = useState(Date.now);
+  const [titleDuration] = useState(() => createTitleTimer(Date.now()));
   const [highlight, setHighlight] = useState(false);
   const startedAt = track?.startedAt ?? null;
   useEffect(() => {
-    const duration = titleDuration(startedAt, connectedAt, Date.now(), quietUntil);
+    const duration = titleDuration(startedAt, Date.now(), quietUntil);
     setHighlight(duration > 0);
     if (duration === 0) return;
     const timer = window.setTimeout(() => setHighlight(false), duration);
     return () => window.clearTimeout(timer);
-  }, [startedAt, connectedAt, quietUntil]);
+  }, [startedAt, titleDuration, quietUntil]);
   if (!track) return null;
   return (
     <div className="track" data-highlight={highlight}>
