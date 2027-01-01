@@ -806,6 +806,14 @@ footer .track {
   color: var(--blue);
   font-size: 1.85cqw;
 }
+.new-game {
+  color: #075b50;
+  background: #d5f6ea;
+  font-size: 1.45cqw;
+  padding: 0.22em 0.6em;
+  border-radius: 0.35em;
+  letter-spacing: 0.05em;
+}
 .feature-meta {
   color: #344360;
 }
@@ -953,6 +961,16 @@ footer .track {
   margin-top: 0.35cqw;
 }
 
+.countdown {
+  justify-content: center;
+  gap: 2cqw;
+  font-size: 5cqw;
+  color: var(--remaining);
+}
+.countdown strong {
+  font-size: 22cqw;
+  line-height: 1;
+}
 .clock-scene {
   position: relative;
 }
@@ -1061,6 +1079,7 @@ footer .track {
   .clock-scene aside {
     animation: panel-in 600ms var(--ease-out) 90ms backwards;
   }
+  .countdown,
   .clock-remaining,
   .scoreboard {
     animation: appear 400ms ease-out;

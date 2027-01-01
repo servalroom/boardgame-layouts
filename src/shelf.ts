@@ -32,13 +32,14 @@ const game = z.object({
   playTimeMin: count.nullable(),
   playTimeMax: count.nullable(),
   thumbnailUrl: z.string().nullable(),
+  createdAt: z.int().nonnegative().optional().catch(undefined),
 });
 
 export function parseGames(data: unknown): Work[] {
   return z
     .array(game)
     .parse(data)
-    .map(({ id, title, minPlayers: min, maxPlayers: max, playTimeMin, playTimeMax, thumbnailUrl }) => {
+    .map(({ id, title, minPlayers: min, maxPlayers: max, playTimeMin, playTimeMax, thumbnailUrl, createdAt }) => {
       const players = max === null ? `${min}人〜` : min === max ? `${min}人` : `${min}〜${max}人`;
       const cover =
         thumbnailUrl && /^\/img\/[a-zA-Z0-9_/-]+\.jpg$/.test(thumbnailUrl) ? `${shelf}${thumbnailUrl}` : undefined;
@@ -49,6 +50,7 @@ export function parseGames(data: unknown): Work[] {
         playTimeMin: playTimeMin ?? undefined,
         playTimeMax,
         cover,
+        createdAt,
         detail: `${shelf}/games/${id}`,
       };
     });
