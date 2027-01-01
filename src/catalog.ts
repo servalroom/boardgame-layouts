@@ -1,7 +1,9 @@
+import { japanTime } from "./director.ts";
 import type { Game } from "./director.ts";
 
 export type Work = Game & {
   title: string;
+  createdAt?: number;
   players?: string;
   playTimeMin?: number;
   cover?: string;
@@ -34,4 +36,10 @@ export function coverStrip(games: Work[], failed: ReadonlySet<string>) {
   ).slice(0, 8);
   if (covers.length < 2) return covers;
   return covers.length === 2 ? [...covers, ...covers] : covers;
+}
+
+export function addedToday(work: Work, now: number) {
+  if (work.createdAt === undefined) return false;
+  const added = work.createdAt * 1000;
+  return added <= now && japanTime(added).slice(0, 10) === japanTime(now).slice(0, 10);
 }

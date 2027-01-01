@@ -1,3 +1,4 @@
+import { addedToday } from "../src/catalog.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { parseGames, gameLink, shelf, requestShelf, ShelfError } from "../src/shelf.ts";
@@ -20,6 +21,7 @@ test("会場に必要な項目だけで全件を組み立てる", () => {
       id,
       title: "潮風",
       players: "2〜4人",
+      createdAt: undefined,
       playTimeMin: undefined,
       playTimeMax: 45,
       cover: `${shelf}/img/games/a/b.jpg`,
@@ -69,4 +71,12 @@ test("呼び出し元の中断を通信に伝える", async (t) => {
     return Response.json([]);
   });
   await assert.rejects(requestShelf("/games", AbortSignal.abort()), { name: "AbortError" });
+});
+
+test("NEW は日本時間で当日登録の作品だけに付け、日時が不明でも作品を表示する", () => {
+  const midnight = Date.parse("2026-09-01T00:00:00+09:00");
+  const today = (createdAt: unknown) => addedToday(parseGames([{ ...game, createdAt }])[0], midnight);
+  assert.equal(today(midnight / 1000), true);
+  for (const at of [midnight / 1000 - 1, midnight / 1000 + 1, undefined, null, "invalid"])
+    assert.equal(today(at), false);
 });

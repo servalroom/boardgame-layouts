@@ -7,7 +7,7 @@ import { Track } from "./Track.tsx";
 import type { ScreenState } from "./session.ts";
 import { QRCodeSVG } from "qrcode.react";
 import { minuteTick, displayAt, nextTickDelay, remainingText } from "./director.ts";
-import { coverStrip, displayTitle, duration, landscape, type Work } from "./catalog.ts";
+import { addedToday, coverStrip, displayTitle, duration, landscape, type Work } from "./catalog.ts";
 import { memo, useEffect, useState, useLayoutEffect, useRef } from "react";
 
 function Clock({ clock, digits, now }: { clock: string; digits: ScreenState["digits"]; now?: number }) {
@@ -110,7 +110,7 @@ function GameTitle({ title }: { title: string }) {
   }, []);
   return <h2 ref={ref}>{displayTitle(title)}</h2>;
 }
-function Feature({ work, index, total }: { work: Work; index: number; total: number }) {
+function Feature({ work, index, total, now }: { now: number; work: Work; index: number; total: number }) {
   const length = duration(work);
   return (
     <div className="center feature">
@@ -134,6 +134,7 @@ function Feature({ work, index, total }: { work: Work; index: number; total: num
       <div>
         <GameTitle key={work.title} title={work.title} />
         <span className="feature-meta">
+          {addedToday(work, now) && <b className="new-game">NEW</b>}
           {work.players && (
             <span>
               <Icon name="people" />
@@ -246,9 +247,11 @@ export const Screen = memo(function Screen({ state }: { state: ScreenState }) {
         <header>
           <span className="die" aria-hidden="true" />
           さーばるボドゲ部
-          {(scene.kind === "showcase" || match) && (
+          {(scene.kind === "showcase" || scene.kind === "countdown" || match) && (
             <div className="stamp">
-              {remainingMinutes !== null && <small>残り {remainingText(remainingMinutes)}</small>}
+              {scene.kind !== "countdown" && remainingMinutes !== null && (
+                <small>残り {remainingText(remainingMinutes)}</small>
+              )}
               <Clock clock={clock} digits="bold" />
             </div>
           )}
@@ -261,8 +264,18 @@ export const Screen = memo(function Screen({ state }: { state: ScreenState }) {
             join={largeQR ? link.url : undefined}
             cover={games.find((game) => game.id === match.gameId)?.cover}
           />
+        ) : scene.kind === "countdown" ? (
+          <div className="center countdown">
+            残り<strong>{remainingMinutes}</strong>分
+          </div>
         ) : scene.kind === "showcase" ? (
-          <Feature key={games[scene.index].id} work={games[scene.index]} index={scene.index} total={games.length} />
+          <Feature
+            now={now}
+            key={games[scene.index].id}
+            work={games[scene.index]}
+            index={scene.index}
+            total={games.length}
+          />
         ) : (
           <div className="center clock-scene">
             <Clock clock={clock} digits={digits} now={now} />
