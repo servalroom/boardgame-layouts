@@ -215,10 +215,6 @@ header:has(.stamp) {
   justify-content: space-evenly;
   gap: 3cqw;
 }
-:where(.center) time {
-  font-size: 17cqw;
-  letter-spacing: 0;
-}
 aside {
   background: #ecf2ff;
   border-radius: 1.6cqw;
@@ -309,34 +305,45 @@ input[type="checkbox"] {
   margin: 0 8px 0 0;
   accent-color: var(--blue);
 }
-.pair {
-  display: flex;
-  gap: inherit;
-}
-.bold .pair {
-  gap: 0;
+/* 中間の2枚は無地の札。折り返し中に別の時刻を表示しない。 */
+.flip {
+  --card: linear-gradient(#293b54 50%, #1b2b42 50%);
+  background: #101c30;
+  border-radius: 1.7cqw;
+  box-shadow: 0 0.55cqw 0 #101c3030;
+  padding: 1.85cqw 1.65cqw;
+  gap: 0.78cqw;
+  font-size: 13cqw;
+  color: white;
 }
 .digit {
   position: relative;
   overflow: hidden;
-}
-.bold .digit {
   display: grid;
   place-items: center;
-  letter-spacing: 0;
-  line-height: 1;
+  background: var(--card);
+  width: 11.75cqw;
+  height: 17cqw;
+  border-radius: 0.55cqw;
 }
-.turn,
-.turn > span {
+.digit::after {
+  content: "";
   position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
+  background: #0a1422;
+  width: 100%;
+  height: 0.25cqw;
+  z-index: 2;
 }
 .turn {
   display: none;
 }
 @keyframes release-digit {
+  from {
+    background: var(--card);
+  }
+  66.6667% {
+    background: linear-gradient(transparent 50%, #1b2b42 50%);
+  }
   to {
     visibility: hidden;
   }
@@ -347,73 +354,72 @@ input[type="checkbox"] {
   }
   to {
     transform: perspective(3em) rotateX(-90deg);
-    filter: brightness(0.55);
+    filter: brightness(0.4);
   }
 }
 @keyframes unfold {
   from {
     transform: perspective(3em) rotateX(90deg);
-    filter: brightness(0.6);
+    filter: brightness(0.4);
   }
   to {
     transform: perspective(3em) rotateX(0);
   }
 }
-@keyframes slide-old {
-  to {
-    transform: translateY(-100%);
-  }
-}
-@keyframes slide-new {
-  from {
-    transform: translateY(100%);
-  }
-}
 @media (prefers-reduced-motion: no-preference) {
-  .turn {
+  .turn,
+  .turn > span,
+  .turn::before,
+  .turn::after {
+    position: absolute;
+    inset: 0;
     display: grid;
-    animation: release-digit 420ms steps(1, end) forwards;
+    place-items: center;
   }
-  .flip .turn > span {
-    background: linear-gradient(#263750 49%, #101e30 49% 51%, #17273f 51%);
+  .turn {
+    animation: release-digit 540ms steps(1, end) forwards;
   }
-  .flip .last,
-  .flip .lower {
+  .turn > span,
+  .turn::before,
+  .turn::after {
+    background: var(--card);
+  }
+  .last,
+  .lower,
+  .turn::after {
     clip-path: inset(50% 0 0);
   }
-  .flip .upper {
+  .upper,
+  .turn::before {
     clip-path: inset(0 0 50%);
-    animation: fold 210ms ease-in forwards;
   }
-  .flip .lower {
-    animation: unfold 210ms ease-out 210ms both;
+  .upper {
+    animation: fold 90ms ease-in forwards;
   }
-  .bold .last {
-    animation: slide-old 380ms ease-in-out forwards;
+  .last {
+    animation: hide-last 180ms steps(1, end) forwards;
   }
-  .bold .digit:has(.turn) .current {
-    animation: slide-new 380ms ease-in-out;
+  .turn::before {
+    content: "";
+    animation:
+      fold 90ms ease-in 180ms forwards,
+      fold 90ms ease-in 360ms forwards;
+  }
+  .turn::after {
+    content: "";
+    animation:
+      unfold 90ms ease-out 90ms backwards,
+      unfold 90ms ease-out 270ms;
+  }
+  .lower {
+    z-index: 1;
+    animation: unfold 90ms ease-out 450ms both;
   }
 }
-.flip {
-  display: flex;
-  align-items: center;
-  gap: 1.3cqw;
-  font-size: 12.2cqw;
-  letter-spacing: 0;
-  color: #263750;
-}
-.flip .digit {
-  display: grid;
-  place-items: center;
-  background: linear-gradient(#263750 49%, #101e30 49% 51%, #17273f 51%);
-  color: white;
-  width: 10.5cqw;
-  height: 17cqw;
-  border-radius: 1cqw;
-  box-shadow:
-    0 0.45cqw #101e30,
-    0 0.9cqw 1.4cqw #11245520;
+@keyframes hide-last {
+  to {
+    visibility: hidden;
+  }
 }
 time {
   display: inline-flex;
@@ -425,6 +431,9 @@ time {
   flex-direction: column;
   height: 0.42em;
   justify-content: space-between;
+}
+.flip .colon {
+  margin: 0 0.7cqw;
 }
 .colon::before,
 .colon::after {
@@ -996,7 +1005,7 @@ footer .track {
   line-height: 1;
 }
 .clock-scene:has(aside) time {
-  translate: -20cqw;
+  transform: translateX(-20cqw) scale(0.84);
 }
 .clock-scene aside {
   position: absolute;
@@ -1004,7 +1013,7 @@ footer .track {
 }
 .clock-remaining {
   position: absolute;
-  top: 82%;
+  top: 84%;
   color: var(--remaining);
   font-size: 3.6cqw;
 }
@@ -1089,7 +1098,7 @@ footer .track {
   }
   .clock-scene time {
     animation: clock-in 550ms var(--ease-out);
-    transition: translate 680ms var(--ease-out);
+    transition: transform 680ms var(--ease-out);
   }
   .clock-scene aside {
     animation: panel-in 600ms var(--ease-out) 90ms backwards;

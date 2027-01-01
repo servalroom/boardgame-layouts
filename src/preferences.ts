@@ -3,7 +3,6 @@ import { z } from "zod";
 
 const schemas = {
   display: z.object({
-    digits: z.enum(["flip", "bold"]).catch("flip"),
     background: z.enum(["white", "scenery", "covers", "tone"]).catch(defaultBackground),
   }),
   audio: z.object({

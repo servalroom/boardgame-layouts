@@ -10,21 +10,24 @@ import { minuteTick, displayAt, nextTickDelay, remainingText } from "./director.
 import { addedToday, coverStrip, displayTitle, duration, landscape, type Work } from "./catalog.ts";
 import { memo, useEffect, useState, useLayoutEffect, useRef } from "react";
 
-function Clock({ clock, digits, now }: { clock: string; digits: ScreenState["digits"]; now?: number }) {
-  const previous = useRef({ clock, now, digits });
+function Colon() {
+  return (
+    <b className="colon">
+      <i>:</i>
+    </b>
+  );
+}
+
+function Clock({ clock, now }: { clock: string; now: number }) {
+  const previous = useRef({ clock, now });
   const [from, setFrom] = useState("");
   useLayoutEffect(() => {
     const before = previous.current;
-    previous.current = { clock, now, digits };
-    if (before.clock === clock && digits === before.digits) return;
-    const animate =
-      now !== undefined &&
-      before.now !== undefined &&
-      digits === before.digits &&
-      minuteTick(before.now, now) &&
-      !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    previous.current = { clock, now };
+    if (before.clock === clock) return;
+    const animate = minuteTick(before.now, now) && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     setFrom(animate ? before.clock : "");
-  }, [clock, now, digits]);
+  }, [clock, now]);
   useLayoutEffect(() => {
     if (!from) return;
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -46,34 +49,24 @@ function Clock({ clock, digits, now }: { clock: string; digits: ScreenState["dig
             className="turn"
             aria-hidden="true"
             onAnimationEnd={(e) => {
-              if (e.target === e.currentTarget) setFrom("");
+              if (e.animationName === "release-digit") setFrom("");
             }}
           >
             <span className="last">{old}</span>
-            {digits === "flip" && (
-              <>
-                <span className="upper">{old}</span>
-                <span className="lower">{clock[i]}</span>
-              </>
-            )}
+            <span className="upper">{old}</span>
+            <span className="lower">{clock[i]}</span>
           </span>
         )}
       </span>
     );
   }
   return (
-    <time className={digits} dateTime={clock}>
-      <span className="pair">
-        {digit(0)}
-        {digit(1)}
-      </span>
-      <b className="colon">
-        <i>:</i>
-      </b>
-      <span className="pair">
-        {digit(3)}
-        {digit(4)}
-      </span>
+    <time className="flip" dateTime={clock}>
+      {digit(0)}
+      {digit(1)}
+      <Colon />
+      {digit(3)}
+      {digit(4)}
     </time>
   );
 }
@@ -176,7 +169,7 @@ const CoverBackground = memo(function CoverBackground({ games }: { games: Work[]
 });
 
 export const Screen = memo(function Screen({ state }: { state: ScreenState }) {
-  const { games, director, digits } = state;
+  const { games, director } = state;
   const [now, setNow] = useState(Date.now);
   useEffect(() => {
     let timer: number;
@@ -253,7 +246,11 @@ export const Screen = memo(function Screen({ state }: { state: ScreenState }) {
               {scene.kind !== "countdown" && remainingMinutes !== null && (
                 <small>残り {remainingText(remainingMinutes)}</small>
               )}
-              <Clock clock={clock} digits="bold" />
+              <time dateTime={clock}>
+                {clock.slice(0, 2)}
+                <Colon />
+                {clock.slice(3)}
+              </time>
             </div>
           )}
         </header>
@@ -279,7 +276,7 @@ export const Screen = memo(function Screen({ state }: { state: ScreenState }) {
           />
         ) : (
           <div className="center clock-scene">
-            <Clock clock={clock} digits={digits} now={now} />
+            <Clock clock={clock} now={now} />
             {remainingMinutes !== null &&
               (candidates.length ? (
                 <aside>

@@ -3,8 +3,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { displayPreferences, audioPreferences } from "../src/preferences.ts";
 
-test("時計・背景と音量・リピートを別々に保存して復元する", () => {
-  const display = { digits: "bold", background: "tone" } as const;
+test("背景と音量・リピートを別々に保存して復元する", () => {
+  const display = { background: "tone" } as const;
   const audio = { volume: 0, repeat: "one" } as const;
   const values = new Map<string, string>();
   const storage = {
@@ -18,6 +18,12 @@ test("時計・背景と音量・リピートを別々に保存して復元す�
   assert.deepEqual(displayPreferences.load(storage), display);
   assert.deepEqual(audioPreferences.load(storage), audio);
 });
+test("旧設定の時計の書体を取り除き、背景は維持する", () => {
+  for (const digits of ["bold", "flip"]) {
+    const getItem = () => JSON.stringify({ digits, background: "white" });
+    assert.deepEqual(displayPreferences.load({ getItem }), { background: "white" });
+  }
+});
 test("不正な項目だけを初期値に戻し、保存領域が読めなくても起動できる", () => {
   assert.deepEqual(audioPreferences.load({ getItem: () => '{"volume":101,"repeat":"one"}' }), {
     volume: 100,
@@ -30,7 +36,7 @@ test("不正な項目だけを初期値に戻し、保存領域が読めなく�
       throw Error();
     },
   ]) {
-    assert.deepEqual(displayPreferences.load({ getItem }), { digits: "flip", background: "covers" });
+    assert.deepEqual(displayPreferences.load({ getItem }), { background: "covers" });
   }
 });
 test("保存領域に書き込めなくても設定変更を妨げない", () => {
@@ -39,7 +45,7 @@ test("保存領域に書き込めなくても設定変更を妨げない", () =>
       throw new DOMException("容量不足", "QuotaExceededError");
     },
   };
-  assert.doesNotThrow(() => displayPreferences.save({ digits: "bold", background: "covers" }, storage));
+  assert.doesNotThrow(() => displayPreferences.save({ background: "covers" }, storage));
   assert.doesNotThrow(() => audioPreferences.save({ volume: 25, repeat: "one" }, storage));
 });
 
