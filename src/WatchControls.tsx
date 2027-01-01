@@ -1,7 +1,17 @@
 import { useEffect, useState } from "react";
 import { requestShelf, ShelfError } from "./shelf.ts";
-import { followMatch, resultOver, rooms, type Room, type Watch } from "./watch.ts";
+import { followMatch, resultRemaining, rooms, type Room, type Watch } from "./watch.ts";
 import type { Dispatch, SetStateAction } from "react";
+
+function ResultLabel({ endedAt }: { endedAt: number }) {
+  const [waiting, setWaiting] = useState(() => resultRemaining(endedAt, Date.now()) === 0);
+  useEffect(() => {
+    const delay = resultRemaining(endedAt, Date.now());
+    const timer = window.setTimeout(() => setWaiting(true), delay);
+    return () => window.clearTimeout(timer);
+  }, [endedAt]);
+  return waiting ? "再戦待ち" : "結果発表中";
+}
 
 export function WatchControls({
   watch,
@@ -50,13 +60,13 @@ export function WatchControls({
   }, [target, setWatch]);
 
   const current = watch?.snapshot?.match;
-  const label = !current
-    ? "接続を確認中…"
-    : resultOver(current, watch?.snapshot?.checkedAt ?? 0)
-      ? "再戦待ち"
-      : current.endedAt
-        ? "結果発表中"
-        : "観戦中";
+  const label = !current ? (
+    "接続を確認中…"
+  ) : current.endedAt ? (
+    <ResultLabel key={current.endedAt} endedAt={current.endedAt} />
+  ) : (
+    "観戦中"
+  );
   return (
     <div className="watch-controls">
       {watch ? (

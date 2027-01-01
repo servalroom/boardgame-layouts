@@ -39,8 +39,11 @@ export function parseMatch(target: Room, data: unknown) {
 }
 
 export const resultDuration = 20000;
+export function resultRemaining(endedAt: number, now: number) {
+  return Math.max(0, endedAt * 1000 + resultDuration - now);
+}
 export function resultOver(match: Match, now: number) {
-  return !!match.endedAt && now >= match.endedAt * 1000 + resultDuration;
+  return !!match.endedAt && resultRemaining(match.endedAt, now) === 0;
 }
 export function scoreRows(match: Match) {
   const rows = match.players.map((player, seat) => ({

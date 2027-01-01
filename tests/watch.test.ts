@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { parseMatch, visibleMatch, scoreRows } from "../src/watch.ts";
+import { parseMatch, visibleMatch, scoreRows, resultRemaining } from "../src/watch.ts";
 
 const target = { roomId: crypto.randomUUID(), matchId: crypto.randomUUID(), roomName: "南", title: "森" };
 const raw = {
@@ -94,4 +94,11 @@ test("同点の勝者を全員強調し、発表から20秒で結果を隠す", 
   const watch = { snapshot: { match: result, checkedAt: 119000 }, showQR: true };
   assert.equal(visibleMatch(watch, 119999), result);
   assert.equal(visibleMatch(watch, 120000), null);
+});
+
+test("発表19秒後に取得した操作画面は次の取得を待たず1秒後に再戦待ちになる", () => {
+  assert.equal(resultRemaining(100, 119000), 1000);
+  assert.equal(resultRemaining(100, 119999), 1);
+  assert.equal(resultRemaining(100, 120000), 0);
+  assert.equal(resultRemaining(100, 124000), 0);
 });
