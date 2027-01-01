@@ -16,6 +16,15 @@ export function timestamp(seconds: number) {
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 }
 
+const extensions = [".mp3", ".wav", ".m4a"];
+export const audioAccept = extensions.join(",");
+export const audioFormats = extensions.map((ext) => ext.slice(1).toUpperCase()).join("・");
+
+function audioExtension(name: string) {
+  const lower = name.toLowerCase();
+  return extensions.find((ext) => lower.endsWith(ext));
+}
+
 export async function readTitle(file: File) {
   try {
     const { parseBlob } = await import("music-metadata");
@@ -24,11 +33,12 @@ export async function readTitle(file: File) {
   } catch {
     // タグが壊れていてもブラウザで再生できる場合がある。
   }
-  return file.name.replace(/\.(mp3|wav)$/i, "");
+  const ext = audioExtension(file.name);
+  return ext ? file.name.slice(0, -ext.length) : file.name;
 }
 
 export function audioFiles(files: FileList | File[]) {
-  return Array.from(files).filter((file) => /\.(mp3|wav)$/i.test(file.name));
+  return Array.from(files).filter((file) => audioExtension(file.name));
 }
 
 export function adjacentTrack(index: number, count: number, step: 1 | -1) {

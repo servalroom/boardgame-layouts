@@ -1,7 +1,16 @@
 import { audioPreferences } from "./preferences.ts";
 import { PlaybackContext } from "./Track.tsx";
 import { useRef, useState, useEffect, useContext } from "react";
-import { audioFiles, adjacentTrack, timestamp, readTitle, playback, type Playback } from "./music.ts";
+import {
+  audioAccept,
+  audioFormats,
+  audioFiles,
+  adjacentTrack,
+  timestamp,
+  readTitle,
+  playback,
+  type Playback,
+} from "./music.ts";
 
 export function Player({ onChange }: { onChange: (track: Playback | null) => void }) {
   const track = useContext(PlaybackContext);
@@ -63,7 +72,7 @@ export function Player({ onChange }: { onChange: (track: Playback | null) => voi
   }
   function choose(input: FileList) {
     const list = audioFiles(input);
-    if (!list.length) return setError("MP3 または WAV を選択してください。");
+    if (!list.length) return setError(`${audioFormats} のいずれかを選択してください。`);
     setFiles(list);
     load(list, 0, false);
   }
@@ -115,7 +124,7 @@ export function Player({ onChange }: { onChange: (track: Playback | null) => voi
           音源を選択
           <input
             type="file"
-            accept=".mp3,.wav"
+            accept={audioAccept}
             multiple
             onChange={(e) => {
               if (e.currentTarget.files?.length) choose(e.currentTarget.files);
@@ -123,7 +132,7 @@ export function Player({ onChange }: { onChange: (track: Playback | null) => voi
             }}
           />
         </label>
-        {!files.length && <span className="drop-hint">MP3・WAV をドロップ</span>}
+        {!files.length && <span className="drop-hint">{audioFormats} をドロップ</span>}
         {files.length > 0 && (
           <button
             type="button"

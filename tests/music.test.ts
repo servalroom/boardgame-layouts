@@ -10,6 +10,7 @@ test("テレビにはタイトルと再生状態だけを渡す", () => {
 });
 test("タグを読めないときは最後の拡張子だけを外す", async () => {
   assert.equal(await readTitle(new File([], "sample.1.WAV")), "sample.1");
+  assert.equal(await readTitle(new File([], "夜の散歩.2.M4A")), "夜の散歩.2");
 });
 
 test("選択順を保ち、前後の曲へ両端から循環する", () => {
@@ -21,4 +22,19 @@ test("選択順を保ち、前後の曲へ両端から循環する", () => {
   assert.equal(adjacentTrack(0, 2, -1), 1);
   assert.equal(adjacentTrack(1, 2, 1), 0);
   assert.equal(adjacentTrack(0, 1, -1), 0);
+});
+
+test("M4A は MIME 型の有無や拡張子の大小を問わず、他形式と混ぜて選択できる", () => {
+  const files = [
+    new File([], "a.m4a", { type: "audio/mp4" }),
+    new File([], "b.mp3"),
+    new File([], "c.M4A"),
+    new File([], "d.wav"),
+    new File([], "e.m4a.txt"),
+    new File([], "f.mp4", { type: "audio/mp4" }),
+  ];
+  assert.deepEqual(
+    audioFiles(files).map((file) => file.name),
+    ["a.m4a", "b.mp3", "c.M4A", "d.wav"],
+  );
 });
