@@ -1,15 +1,23 @@
-export type Playback = { title: string; elapsed: number; duration: number; playing: boolean };
+export type Playback = { title: string; elapsed: number; duration: number; playing: boolean; startedAt: number | null };
 
 export function playback(
   title: string,
   audio: Pick<HTMLAudioElement, "duration" | "currentTime" | "paused">,
+  startedAt: number | null,
 ): Playback {
   return {
     title,
+    startedAt,
     elapsed: Math.floor(audio.currentTime),
     duration: Number.isFinite(audio.duration) ? Math.floor(audio.duration) : 0,
     playing: !audio.paused,
   };
+}
+
+// 再接続や勝者発表が終わってから、過去の曲紹介を始めない。
+export function titleDuration(startedAt: number | null, connectedAt: number, now: number, quietUntil: number) {
+  if (startedAt === null || startedAt <= connectedAt || startedAt < quietUntil || startedAt > now) return 0;
+  return Math.max(0, startedAt + 4000 - now);
 }
 
 export function timestamp(seconds: number) {

@@ -692,6 +692,7 @@ time {
   width: 40cqw;
 }
 .track div {
+  height: 4.2cqw;
   gap: 1cqw;
 }
 .track span {
@@ -703,6 +704,17 @@ time {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
+}
+.track[data-highlight="true"] {
+  width: 62cqw;
+  font-size: 3.4cqw;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .track {
+    transition:
+      width 360ms ease-in-out,
+      font-size 360ms ease-in-out;
+  }
 }
 .track small {
   font-weight: 400;
