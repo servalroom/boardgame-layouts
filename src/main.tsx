@@ -95,8 +95,8 @@ function Controls() {
     ...restoreControls(sessionStorage, Date.now()),
     ...displayPreferences.load(),
   }));
-  const { digits, background } = state;
-  useEffect(() => displayPreferences.save({ digits, background }), [digits, background]);
+  const { background } = state;
+  useEffect(() => displayPreferences.save({ background }), [background]);
   const setCatalog = useCallback((games: Work[]) => setState((previous) => ({ ...previous, games })), []);
   const [channel] = useState(() => new BroadcastChannel(id));
   useEffect(() => () => channel.close(), [channel]);
@@ -172,16 +172,6 @@ function Controls() {
                 setState({ ...state, director: { ...state.director, endsAt } });
               }}
             />
-          </label>
-          <label>
-            時計
-            <select
-              value={state.digits}
-              onChange={(e) => setState({ ...state, digits: e.target.value as ScreenState["digits"] })}
-            >
-              <option value="flip">フリップ</option>
-              <option value="bold">太字</option>
-            </select>
           </label>
           <label>
             背景
