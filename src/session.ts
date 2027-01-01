@@ -9,11 +9,13 @@ export type ScreenState = {
   background: "white" | "scenery" | "covers" | "tone";
   digits: "flip" | "bold";
 };
+export const defaultBackground = "covers";
+
 export function initialState(now: number): ScreenState {
   return {
     games: [],
     watch: null,
-    background: "white",
+    background: defaultBackground,
     digits: "flip",
     director: { mode: "auto", modeStartedAt: now, endsAt: null, watchingMatchId: null },
   };

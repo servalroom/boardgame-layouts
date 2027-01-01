@@ -124,7 +124,7 @@ function Controls() {
       <div className="bar">
         <h1>
           <span className="die" aria-hidden="true"></span>
-          Boardgame Layouts
+          Layouts
         </h1>
         <DisplayLink id={id} />
       </div>
