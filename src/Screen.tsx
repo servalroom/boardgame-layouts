@@ -177,6 +177,7 @@ export const Screen = memo(function Screen({ state }: { state: ScreenState }) {
   return (
     <div className="frame">
       <div
+        data-watching={watching}
         data-late={remainingMinutes !== null && remainingMinutes <= 15}
         data-colon-on={colonOn}
         data-leaving={leaving}
