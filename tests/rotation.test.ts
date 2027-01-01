@@ -115,3 +115,48 @@ test("認証が失効したら他卓の得点も残さず全購読を解除す�
   assert.equal(read().watch, null);
   assert.equal(read().waiting, false);
 });
+
+test("発表待ちの卓が通信断なら次の卓を先に発表し、復旧後も発表中の卓を割り込まない", (t) => {
+  const { show, room, send, sessions, selected, read } = setup(t);
+  show.add(room("C"));
+  send("C");
+  send("A", 100);
+  send("B", 100);
+  send("C", 100);
+  sessions.get("B")?.update(null);
+  t.mock.timers.tick(30000);
+  send("C", 100);
+  t.mock.timers.tick(30000);
+  assert.equal(selected(), "C");
+  t.mock.timers.tick(30000);
+  send("C", 100);
+  send("B", 100);
+  t.mock.timers.tick(29999);
+  assert.equal(selected(), "C");
+  t.mock.timers.tick(1);
+  assert.equal(selected(), "B");
+  assert.equal(read().watch?.snapshot?.match.endedAt, 220);
+  t.mock.timers.tick(60000);
+  assert.equal(read().waiting, true);
+});
+
+test("観戦中の終了通知が61秒遅れても発表し、初回取得で見つかった古い結果は流さない", (t) => {
+  const { show, room, send, sessions, read, selected } = setup(t);
+  sessions.get("A")?.update(null);
+  t.mock.timers.tick(61000);
+  send("B");
+  show.add(room("C"));
+  send("C", 100);
+  assert.equal(selected(), "B");
+  send("A", 100);
+  assert.equal(selected(), "A");
+  assert.equal(read().watch?.snapshot?.match.endedAt, 161);
+  t.mock.timers.tick(30000);
+  send("A", 100);
+  send("B");
+  t.mock.timers.tick(29999);
+  assert.equal(selected(), "A");
+  t.mock.timers.tick(1);
+  send("A", 100);
+  assert.equal(selected(), "B");
+});

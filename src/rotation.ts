@@ -6,7 +6,7 @@ type Entry = {
   stop: () => void;
   snapshot: Snapshot | null;
   showQR: boolean;
-  queued: boolean;
+  seenActive: boolean;
   startedAt?: number;
   done: boolean;
 };
@@ -25,7 +25,7 @@ export function createRotation(
   follow = followMatch,
 ) {
   const entries = new Map<string, Entry>();
-  const results: Entry[] = [];
+  const results = new Set<Entry>();
   let current: Entry | undefined;
   let until = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -35,7 +35,7 @@ export function createRotation(
     const now = Date.now();
     if (current?.startedAt !== undefined && resultRemaining(current.startedAt, now) === 0) {
       current.done = true;
-      results.shift();
+      results.delete(current);
       current = undefined;
     }
     for (const entry of entries.values()) {
@@ -51,10 +51,12 @@ export function createRotation(
     const active = [...entries.values()].filter((entry) => !entry.done);
 
     const ready = active.filter((e) => e.snapshot && now - e.snapshot.checkedAt < 40_000);
-    const pool = (ready.length ? ready : active).filter((e) => !e.queued);
+    const pool = (ready.length ? ready : active).filter((e) => !results.has(e));
     let next = current;
-    if (results.length && (results[0].startedAt !== undefined || ready.includes(results[0]))) {
-      next = results[0];
+    // 復旧待ちの卓は飛ばし、復旧しても進行中の発表を中断しない。
+    const result = current?.startedAt !== undefined ? current : [...results].find((entry) => ready.includes(entry));
+    if (result) {
+      next = result;
       // 遅れて順番が来た卓も、発表枠を丸ごと使う。再取得では起点を動かさない。
       next.startedAt ??= now / 1000;
       until = next.startedAt * 1000 + resultDuration;
@@ -85,15 +87,14 @@ export function createRotation(
 
   function remove(entry: Entry) {
     entries.delete(entry.room.matchId);
-    const index = results.indexOf(entry);
-    if (index >= 0) results.splice(index, 1);
+    results.delete(entry);
     if (current === entry) current = undefined;
     entry.stop();
   }
 
   function add(room: Room, showQR = true) {
     if (entries.has(room.matchId)) return;
-    const entry: Entry = { room, showQR, snapshot: null, queued: false, done: false, stop: () => {} };
+    const entry: Entry = { room, showQR, snapshot: null, seenActive: false, done: false, stop: () => {} };
     entries.set(room.matchId, entry);
     const subscribed = () => entries.get(room.matchId) === entry;
     entry.stop = follow(
@@ -101,11 +102,11 @@ export function createRotation(
       (snapshot) => {
         if (!subscribed()) return;
         entry.snapshot = snapshot;
-        if (snapshot?.match.endedAt && !entry.queued) {
-          const now = Date.now();
-          entry.queued = true;
-          if (!resultRemaining(snapshot.match.endedAt, now)) entry.done = true;
-          else results.push(entry);
+        if (snapshot && !snapshot.match.endedAt) entry.seenActive = true;
+        if (snapshot?.match.endedAt && !entry.done && !results.has(entry)) {
+          // 初回取得時にすでに古い結果だけを除外する。通信断で遅れた終了通知も一度は発表する。
+          if (!entry.seenActive && !resultRemaining(snapshot.match.endedAt, Date.now())) entry.done = true;
+          else results.add(entry);
         }
         refresh();
       },
