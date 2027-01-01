@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { monitor, type Report } from "./displaySession.ts";
+import { externalScreen, monitor, type Report } from "./displaySession.ts";
 import { Icon } from "./Icon.tsx";
 
 export function DisplayLink({ id }: { id: string }) {
@@ -60,12 +60,12 @@ export function FullscreenTools() {
       let options: FullscreenOptions & { screen?: Display } = {};
       if (external) {
         const details = await (window as MultiWindow).getScreenDetails?.();
-        const other = details?.screens.find((s) => s !== details.currentScreen && !s.isInternal);
-        if (!other) {
-          setMessage("別の外部画面が見つかりません");
+        const target = details && externalScreen(details.currentScreen, details.screens);
+        if (!target) {
+          setMessage("外部画面が見つかりません");
           return;
         }
-        options = { screen: other };
+        options = { screen: target };
       }
       await document.documentElement.requestFullscreen(options);
     } catch {

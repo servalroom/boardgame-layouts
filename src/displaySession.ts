@@ -15,8 +15,11 @@ export function monitor(id: string, update: (reports: Report[]) => void) {
     else entries.set(data.id, { ...data, at: Date.now() });
     refresh();
   };
-  const poll = window.setInterval(refresh, interval);
   const probe = () => channel.postMessage("check");
+  const poll = window.setInterval(() => {
+    probe();
+    refresh();
+  }, interval);
   probe();
   window.addEventListener("pageshow", probe);
   document.addEventListener("visibilitychange", probe);
@@ -104,4 +107,10 @@ export function reportDisplay(session: string) {
     hide();
     channel.close();
   };
+}
+
+export function externalScreen<T extends { isInternal: boolean }>(current: T, screens: readonly T[]) {
+  return (
+    screens.find((screen) => screen !== current && !screen.isInternal) ?? (current.isInternal ? undefined : current)
+  );
 }
