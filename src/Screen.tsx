@@ -300,6 +300,13 @@ export const Screen = memo(function Screen({ state }: { state: ScreenState }) {
               ) : (
                 <div className="clock-remaining">残り {remainingText(remainingMinutes)}</div>
               ))}
+            {scene.kind === "clock" && scene.lights !== undefined && (
+              <div className="chime" aria-hidden="true">
+                {[1, 2, 3, 4, 5].map((step) => (
+                  <span className="chime-dot" key={step} data-lit={step <= (scene.lights ?? 0)} />
+                ))}
+              </div>
+            )}
           </div>
         )}
         <Confetti match={match} watching={!!watching} />
