@@ -16,6 +16,13 @@ export function duration(game: Work) {
   return min && min < max ? `${min}〜${max}分` : `${max}分`;
 }
 
+// 画面の日本時間を使い、14時から18時にかけて暖色を増やし、22時に元の白に戻す。
+export function coverWarmth(clock: string) {
+  const [hour, minute] = clock.split(":").map(Number);
+  const distance = Math.abs(hour * 60 + minute - 18 * 60);
+  return Math.max(0, 1 - distance / (4 * 60));
+}
+
 export function landscape(clock: string) {
   const h = Number(clock.slice(0, 2));
   if (h < 5 || h >= 19) return "night";
