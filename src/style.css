@@ -709,6 +709,10 @@ time {
   width: 62cqw;
   font-size: 3.4cqw;
 }
+.screen:has(.clock-remaining) .track[data-highlight="true"] {
+  width: 44cqw;
+  font-size: 2.7cqw;
+}
 @media (prefers-reduced-motion: no-preference) {
   .track {
     transition:
@@ -1003,6 +1007,9 @@ footer .track {
 }
 .clock-scene {
   position: relative;
+}
+.clock-scene:has(.clock-remaining) {
+  top: -3cqw;
 }
 .clock-scene time {
   line-height: 1;
