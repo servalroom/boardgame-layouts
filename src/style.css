@@ -276,7 +276,7 @@ time {
 }
 .qr {
   display: grid;
-  width: 8.5cqw;
+  width: 8.65cqw;
   background: var(--blue);
   color: white;
   text-align: center;
@@ -304,14 +304,14 @@ time {
 .feature {
   position: relative;
   justify-content: center;
-  gap: 5cqw;
-  font-size: 2.6cqw;
+  gap: 4cqw;
+  font-size: 2.4cqw;
 }
 .box-art {
   display: grid;
   place-items: center;
   width: 34cqw;
-  height: 29cqw;
+  height: 31cqw;
 }
 .box-art:not(:has(img:not([hidden]))) {
   background: #e9edf4;
@@ -330,8 +330,9 @@ time {
   display: none;
 }
 .box-art img {
-  max-height: 29cqw;
+  max-height: 31cqw;
   max-width: 34cqw;
+  border-radius: 0.28cqw;
   box-shadow: 0 1cqw 1.7cqw #0b254333;
 }
 .feature div {
@@ -341,19 +342,23 @@ time {
 .feature small {
   position: absolute;
   right: 0;
-  bottom: 0;
-  font-size: 1.5cqw;
+  bottom: 1.4cqw;
+  font-size: 1.35cqw;
   font-weight: 400;
   color: #596982;
 }
 .feature h2 {
-  font-size: 4.2cqw;
-  line-height: 1.26;
-  margin: 0 0 2cqw;
+  font-size: 4.65cqw;
+  line-height: 1.32;
+  white-space: pre-line;
+  text-wrap: balance;
+  line-break: strict;
+  max-height: 24.6cqw;
+  margin: 0 0 2.3cqw;
   overflow-wrap: anywhere;
   display: -webkit-box;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
+  -webkit-line-clamp: 4;
   overflow: hidden;
 }
 .covers,
@@ -461,7 +466,7 @@ time {
   min-width: 100px;
 }
 .track {
-  width: 46cqw;
+  width: 40cqw;
 }
 .track div {
   gap: 1cqw;
@@ -562,6 +567,9 @@ button:disabled {
   cursor: default;
   opacity: 0.65;
 }
+footer {
+  padding-bottom: 1cqw;
+}
 footer .track {
   margin-left: auto;
 }
@@ -574,6 +582,9 @@ footer .track {
   gap: 2cqw;
   color: var(--blue);
   font-size: 1.85cqw;
+}
+.feature-meta {
+  color: #344360;
 }
 .feature-meta,
 .feature-meta span {
@@ -697,6 +708,9 @@ footer .track {
   font-size: 1.6cqw;
   color: #54698b;
 }
+.score b {
+  min-width: 0;
+}
 .score span:last-child {
   margin-left: auto;
   color: #53637c;
@@ -706,6 +720,9 @@ footer .track {
 .score span.ready:last-child {
   color: var(--blue);
   font-size: 2.2cqw;
+}
+.score span.large-score:last-child {
+  font-size: 1.65cqw;
 }
 .pages {
   text-align: right;

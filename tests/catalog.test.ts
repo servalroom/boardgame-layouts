@@ -1,3 +1,4 @@
+import { displayTitle } from "../src/catalog.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { duration, landscape } from "../src/catalog.ts";
@@ -17,4 +18,12 @@ test("日本時間の朝・夕・夜に風景を切り替える", () => {
     "sunset",
     "night",
   ]);
+});
+
+test("長い作品名だけ副題と拡張名の境界で改行する", () => {
+  assert.equal(displayTitle("潮風の航路 拡張"), "潮風の航路 拡張");
+  assert.equal(
+    displayTitle("潮風の航路 〜忘れられた灯台の物語〜　拡張セット 海の街"),
+    "潮風の航路\n〜忘れられた灯台の物語〜\n拡張セット 海の街",
+  );
 });

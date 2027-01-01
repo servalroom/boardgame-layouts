@@ -6,8 +6,8 @@ import { Track } from "./Track.tsx";
 import type { ScreenState } from "./session.ts";
 import { QRCodeSVG } from "qrcode.react";
 import { displayAt, nextTickDelay, remainingText } from "./director.ts";
-import { duration, landscape, type Work } from "./catalog.ts";
-import { memo, useEffect, useState } from "react";
+import { displayTitle, duration, landscape, type Work } from "./catalog.ts";
+import { memo, useEffect, useState, useLayoutEffect, useRef } from "react";
 
 function Clock({ clock, digits }: { clock: string; digits: ScreenState["digits"] }) {
   if (digits === "bold")
@@ -32,6 +32,39 @@ function Clock({ clock, digits }: { clock: string; digits: ScreenState["digits"]
     </time>
   );
 }
+function GameTitle({ title }: { title: string }) {
+  const ref = useRef<HTMLHeadingElement>(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    let disposed = false;
+    function fit(node: HTMLHeadingElement) {
+      // 操作画面とテレビで、それぞれ実際のフォントの折り返しを測る。
+      node.style.fontSize = "";
+      node.style.whiteSpace = "";
+      if (!node.clientWidth) return;
+      // 字形のはみ出しや端数は、行の欠落と区別する。
+      const clipped = () =>
+        node.scrollHeight > node.clientHeight + Number.parseFloat(getComputedStyle(node).lineHeight) * 0.2;
+      for (const size of [4.2, 3.8, 3.4, 3, 2.7, 2.4]) {
+        if (!clipped()) break;
+        node.style.fontSize = `${size}cqw`;
+      }
+      if (clipped()) node.style.whiteSpace = "normal";
+    }
+    const observer = new ResizeObserver(() => fit(el));
+    observer.observe(el.closest(".frame") ?? el);
+    fit(el);
+    void document.fonts.ready.then(() => {
+      if (!disposed) fit(el);
+    });
+    return () => {
+      disposed = true;
+      observer.disconnect();
+    };
+  }, []);
+  return <h2 ref={ref}>{displayTitle(title)}</h2>;
+}
 function Feature({ work, index, total }: { work: Work; index: number; total: number }) {
   const length = duration(work);
   return (
@@ -54,7 +87,7 @@ function Feature({ work, index, total }: { work: Work; index: number; total: num
         {index + 1} / {total}
       </small>
       <div>
-        <h2>{work.title}</h2>
+        <GameTitle key={work.title} title={work.title} />
         <span className="feature-meta">
           {work.players && (
             <span>

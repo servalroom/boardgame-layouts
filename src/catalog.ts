@@ -20,3 +20,9 @@ export function landscape(clock: string) {
   if (h >= 16) return "sunset";
   return "day";
 }
+
+// 長い作品名では副題や拡張名の直前を優先して改行する。
+export function displayTitle(title: string) {
+  if (Array.from(title).length <= 22) return title;
+  return title.replace(/[ 　]+(?=[〜～]|拡張)/gu, "\n");
+}
