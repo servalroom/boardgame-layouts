@@ -176,7 +176,7 @@ const CoverBackground = memo(function CoverBackground({ games }: { games: Work[]
 });
 
 export const Screen = memo(function Screen({ state }: { state: ScreenState }) {
-  const { games, director, background, digits } = state;
+  const { games, director, digits } = state;
   const [now, setNow] = useState(Date.now);
   useEffect(() => {
     let timer: number;
@@ -202,6 +202,7 @@ export const Screen = memo(function Screen({ state }: { state: ScreenState }) {
   const match = visibleMatch(state.watch, now);
   const waiting = state.watch?.snapshot && resultOver(state.watch.snapshot.match, now);
   const watching = state.watch && !waiting;
+  const background = watching ? "white" : state.background;
   const showQR = !!(watching && state.watch?.showQR && match && !match.endedAt);
   const largeQR = showQR && match && (!match.live || !match.players.length);
   const { clock, remainingMinutes, scene, colonOn, leaving } = displayAt(
@@ -225,7 +226,7 @@ export const Screen = memo(function Screen({ state }: { state: ScreenState }) {
   return (
     <div className="frame">
       <div
-        data-watching={watching}
+        data-watching={!!watching}
         data-late={remainingMinutes !== null && remainingMinutes <= 15}
         data-colon-on={colonOn}
         data-leaving={leaving}

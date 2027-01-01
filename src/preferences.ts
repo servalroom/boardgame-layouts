@@ -1,9 +1,10 @@
+import { defaultBackground } from "./session.ts";
 import { z } from "zod";
 
 const schemas = {
   display: z.object({
     digits: z.enum(["flip", "bold"]).catch("flip"),
-    background: z.enum(["white", "scenery", "covers", "tone"]).catch("white"),
+    background: z.enum(["white", "scenery", "covers", "tone"]).catch(defaultBackground),
   }),
   audio: z.object({
     volume: z.int().min(0).max(100).catch(100),

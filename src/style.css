@@ -186,6 +186,7 @@ a:hover {
   width: min(100vw, 177.77778dvh);
 }
 .screen {
+  --remaining: #526078;
   height: 56.25cqw;
   display: grid;
   position: relative;
@@ -595,9 +596,6 @@ time {
     animation-iteration-count: infinite;
     animation-timing-function: linear;
   }
-  .screen[data-watching="true"] .strip {
-    animation-play-state: paused;
-  }
   .tone:not([hidden]) {
     animation: appear 850ms ease-out;
   }
@@ -924,6 +922,26 @@ footer .track {
 .scores:has(> :only-child) {
   grid-template-columns: minmax(0, 1fr);
 }
+.screen[data-watching="true"] {
+  background: white;
+}
+/* 大きな参加用QRのときは左下のQR用スペースを中央に戻す。 */
+.screen:has(.join) {
+  grid-template-rows: 9cqw minmax(0, 1fr) auto;
+}
+.screen:has(.join) footer:not(:empty) {
+  padding-bottom: 2cqw;
+}
+.scoreboard:has(.join) {
+  display: flex;
+  flex-direction: column;
+}
+.board-content:has(.join) {
+  flex: 1;
+}
+.join + .scores:has(> :only-child) {
+  height: 9cqw;
+}
 .score[data-winner="true"] {
   background: #fff1c9;
 }
@@ -989,9 +1007,6 @@ footer .track {
   top: 82%;
   color: var(--remaining);
   font-size: 3.6cqw;
-}
-.screen {
-  --remaining: #526078;
 }
 .screen[data-late="true"] {
   --remaining: #a45e07;

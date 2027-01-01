@@ -1,3 +1,4 @@
+import { initialState } from "../src/session.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { displayPreferences, audioPreferences } from "../src/preferences.ts";
@@ -29,7 +30,7 @@ test("不正な項目だけを初期値に戻し、保存領域が読めなく�
       throw Error();
     },
   ]) {
-    assert.deepEqual(displayPreferences.load({ getItem }), { digits: "flip", background: "white" });
+    assert.deepEqual(displayPreferences.load({ getItem }), { digits: "flip", background: "covers" });
   }
 });
 test("保存領域に書き込めなくても設定変更を妨げない", () => {
@@ -40,4 +41,10 @@ test("保存領域に書き込めなくても設定変更を妨げない", () =>
   };
   assert.doesNotThrow(() => displayPreferences.save({ digits: "bold", background: "covers" }, storage));
   assert.doesNotThrow(() => audioPreferences.save({ volume: 25, repeat: "one" }, storage));
+});
+
+test("初期背景は箱絵の横スクロールで、保存した白地は維持する", () => {
+  assert.equal(initialState(0).background, "covers");
+  assert.equal(displayPreferences.load({ getItem: () => '{"background":"unknown"}' }).background, "covers");
+  assert.equal(displayPreferences.load({ getItem: () => '{"background":"white"}' }).background, "white");
 });
