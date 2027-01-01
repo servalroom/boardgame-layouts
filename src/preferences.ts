@@ -1,8 +1,9 @@
-import { defaultBackground } from "./session.ts";
+import { defaultBackground, maxInset } from "./session.ts";
 import { z } from "zod";
 
 const schemas = {
   display: z.object({
+    inset: z.int().min(0).max(maxInset).catch(0),
     background: z.enum(["white", "scenery", "covers", "tone"]).catch(defaultBackground),
   }),
   audio: z.object({

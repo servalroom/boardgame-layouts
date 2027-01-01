@@ -91,7 +91,7 @@ function GameTitle({ title }: { title: string }) {
       if (clipped()) node.style.whiteSpace = "normal";
     }
     const observer = new ResizeObserver(() => fit(el));
-    observer.observe(el.closest(".frame") ?? el);
+    observer.observe(el.closest(".safe-area") ?? el);
     fit(el);
     void document.fonts.ready.then(() => {
       if (!disposed) fit(el);
@@ -243,84 +243,88 @@ export const Screen = memo(function Screen({ state }: { state: ScreenState }) {
             }}
           />
         )}
-        <header>
-          <span className="die" aria-hidden="true" />
-          さーばるボドゲ部
-          {(scene.kind === "showcase" || scene.kind === "countdown" || match) && (
-            <div className="stamp">
-              {scene.kind !== "countdown" && remainingMinutes !== null && (
-                <small>残り {remainingText(remainingMinutes)}</small>
+        <div className="safe-area" style={{ inset: `${state.inset ?? 0}%` }}>
+          <div className="layout">
+            <header>
+              <span className="die" aria-hidden="true" />
+              さーばるボドゲ部
+              {(scene.kind === "showcase" || scene.kind === "countdown" || match) && (
+                <div className="stamp">
+                  {scene.kind !== "countdown" && remainingMinutes !== null && (
+                    <small>残り {remainingText(remainingMinutes)}</small>
+                  )}
+                  <time dateTime={clock}>
+                    {clock.slice(0, 2)}
+                    <Colon />
+                    {clock.slice(3)}
+                  </time>
+                </div>
               )}
-              <time dateTime={clock}>
-                {clock.slice(0, 2)}
-                <Colon />
-                {clock.slice(3)}
-              </time>
-            </div>
-          )}
-        </header>
-        {match ? (
-          <Scoreboard
-            key={match.matchId}
-            match={match}
-            now={now}
-            join={largeQR ? link.url : undefined}
-            cover={games.find((game) => game.id === match.gameId)?.cover}
-          />
-        ) : scene.kind === "countdown" ? (
-          <div className="center countdown">
-            残り<strong>{remainingMinutes}</strong>分
-          </div>
-        ) : scene.kind === "showcase" ? (
-          <Feature
-            now={now}
-            key={games[scene.index].id}
-            work={games[scene.index]}
-            index={scene.index}
-            total={games.length}
-          />
-        ) : (
-          <div className="center clock-scene">
-            <Clock clock={clock} now={now} />
-            {remainingMinutes !== null &&
-              (candidates.length ? (
-                <aside>
-                  残り
-                  <div>
-                    <strong>{remainingText(remainingMinutes)}</strong>
-                  </div>
-                  <div className="choices">
-                    今から遊べるゲーム候補
-                    {candidates.map((game) => (
-                      <div key={game.id}>
-                        <span>{game.title}</span>
-                        {game.playTimeMax}分
+            </header>
+            {match ? (
+              <Scoreboard
+                key={match.matchId}
+                match={match}
+                now={now}
+                join={largeQR ? link.url : undefined}
+                cover={games.find((game) => game.id === match.gameId)?.cover}
+              />
+            ) : scene.kind === "countdown" ? (
+              <div className="center countdown">
+                残り<strong>{remainingMinutes}</strong>分
+              </div>
+            ) : scene.kind === "showcase" ? (
+              <Feature
+                now={now}
+                key={games[scene.index].id}
+                work={games[scene.index]}
+                index={scene.index}
+                total={games.length}
+              />
+            ) : (
+              <div className="center clock-scene">
+                <Clock clock={clock} now={now} />
+                {remainingMinutes !== null &&
+                  (candidates.length ? (
+                    <aside>
+                      残り
+                      <div>
+                        <strong>{remainingText(remainingMinutes)}</strong>
                       </div>
+                      <div className="choices">
+                        今から遊べるゲーム候補
+                        {candidates.map((game) => (
+                          <div key={game.id}>
+                            <span>{game.title}</span>
+                            {game.playTimeMax}分
+                          </div>
+                        ))}
+                      </div>
+                    </aside>
+                  ) : (
+                    <div className="clock-remaining">残り {remainingText(remainingMinutes)}</div>
+                  ))}
+                {scene.kind === "clock" && scene.lights !== undefined && (
+                  <div className="chime" aria-hidden="true">
+                    {[1, 2, 3, 4, 5].map((step) => (
+                      <span className="chime-dot" key={step} data-lit={step <= (scene.lights ?? 0)} />
                     ))}
                   </div>
-                </aside>
-              ) : (
-                <div className="clock-remaining">残り {remainingText(remainingMinutes)}</div>
-              ))}
-            {scene.kind === "clock" && scene.lights !== undefined && (
-              <div className="chime" aria-hidden="true">
-                {[1, 2, 3, 4, 5].map((step) => (
-                  <span className="chime-dot" key={step} data-lit={step <= (scene.lights ?? 0)} />
-                ))}
+                )}
               </div>
             )}
+            <Confetti match={match} watching={!!watching} />
+            <footer>
+              {(!watching || (showQR && !largeQR)) && (
+                <div className="qr">
+                  <QRCodeSVG value={link.url} marginSize={4} title={link.label} />
+                  {link.label}
+                </div>
+              )}
+              <Track quietUntil={match?.endedAt ? match.endedAt * 1000 + podiumDuration : 0} />
+            </footer>
           </div>
-        )}
-        <Confetti match={match} watching={!!watching} />
-        <footer>
-          {(!watching || (showQR && !largeQR)) && (
-            <div className="qr">
-              <QRCodeSVG value={link.url} marginSize={4} title={link.label} />
-              {link.label}
-            </div>
-          )}
-          <Track quietUntil={match?.endedAt ? match.endedAt * 1000 + podiumDuration : 0} />
-        </footer>
+        </div>
       </div>
     </div>
   );
