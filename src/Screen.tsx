@@ -1,7 +1,7 @@
 import { Confetti } from "./Confetti.tsx";
 import { Icon } from "./Icon.tsx";
 import { Scoreboard } from "./Scoreboard.tsx";
-import { resultOver, visibleMatch } from "./watch.ts";
+import { scorePage, resultOver, visibleMatch } from "./watch.ts";
 import { gameLink, shelf } from "./shelf.ts";
 import { Track } from "./Track.tsx";
 import type { ScreenState } from "./session.ts";
@@ -140,7 +140,9 @@ export const Screen = memo(function Screen({ state }: { state: ScreenState }) {
       const current = Date.now();
       setNow(current);
       // 別々の時刻に開いた画面でも次の秒境界で描画を揃える。
-      timer = window.setTimeout(tick, nextTickDelay(director, current));
+      const active = visibleMatch(state.watch, current);
+      const pageDelay = active?.endedAt ? scorePage(active, current, false).nextDelay : Infinity;
+      timer = window.setTimeout(tick, Math.min(pageDelay, nextTickDelay(director, current)));
     };
     tick();
     window.addEventListener("pageshow", tick);
@@ -150,7 +152,7 @@ export const Screen = memo(function Screen({ state }: { state: ScreenState }) {
       window.removeEventListener("pageshow", tick);
       document.removeEventListener("visibilitychange", tick);
     };
-  }, [director]);
+  }, [director, state.watch]);
 
   const match = visibleMatch(state.watch, now);
   const waiting = state.watch?.snapshot && resultOver(state.watch.snapshot.match, now);

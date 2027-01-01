@@ -153,3 +153,21 @@ test("画面間の通知に得点が混入しても非公開中の表示には�
     ],
   );
 });
+
+test("25人同点でも6秒以内に全員の勝者紹介ページを表示する", () => {
+  const players = Array.from({ length: 25 }, (_, i) => ({ displayName: String(i), points: 0, ready: true }));
+  const match = parseMatch(target, { ...raw, endedAt: 100, nextMatchId: null, players });
+  assert.ok(match);
+  const seen = new Set<number>();
+  let now = 100000;
+  while (now < 106000) {
+    const page = scorePage(match, now, false);
+    assert.ok(page.podium);
+    for (const player of page.players) seen.add(player.seat);
+    assert.ok(page.nextDelay > 0);
+    now += Math.min(1000 - (now % 1000), page.nextDelay);
+  }
+  assert.equal(now, 106000);
+  assert.equal(seen.size, 25);
+  assert.equal(scorePage(match, now, false).podium, false);
+});

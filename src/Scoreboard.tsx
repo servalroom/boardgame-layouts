@@ -124,8 +124,11 @@ function Score({ player, index }: { player: Row; index: number }) {
   const { displayName: name, points, ready, winner } = player;
   const row = useRef<HTMLDivElement>(null);
   const last = useRef({ index, name });
+  const remaining = useRef({ x: 0, y: 0 });
   useLayoutEffect(() => {
     const before = last.current;
+    const { x, y } = remaining.current;
+    remaining.current = { x: 0, y: 0 };
     last.current = { index, name };
     const el = row.current;
     if (
@@ -135,16 +138,23 @@ function Score({ player, index }: { player: Row; index: number }) {
       window.matchMedia("(prefers-reduced-motion: reduce)").matches
     )
       return;
-    // 前の順位の枠を今の画面幅で測り、リサイズ前の座標を使わない。
+    // DOM の並べ替えで初登場時のアニメーションが再開するのを防ぐ。
+    el.style.animationName = "none";
+    // 直前の枠を現在の画面幅で測り、移動途中の残りを加える。
     const slot = el.parentElement?.children[before.index];
     if (!(slot instanceof HTMLElement)) return;
-    const dx = slot.offsetLeft - el.offsetLeft,
-      dy = slot.offsetTop - el.offsetTop;
+    const dx = slot.offsetLeft - el.offsetLeft + x,
+      dy = slot.offsetTop - el.offsetTop + y;
     const move = el.animate([{ translate: `${dx}px ${dy}px` }, { translate: "0 0" }], {
       duration: 480,
       easing: "cubic-bezier(.2,.8,.2,1)",
     });
-    return () => move.cancel();
+    return () => {
+      // 次の並び替えに、イージング適用後の残りの移動量を引き継ぐ。
+      const progress = move.effect?.getComputedTiming().progress ?? 1;
+      remaining.current = { x: dx * (1 - progress), y: dy * (1 - progress) };
+      move.cancel();
+    };
   }, [index, name]);
   const previous = useRef({ name, points });
   useEffect(() => {

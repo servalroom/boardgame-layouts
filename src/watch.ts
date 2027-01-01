@@ -210,17 +210,14 @@ export function scorePage(match: Match, now: number, join: boolean) {
   const size = join || podium ? 4 : 8;
   const pages = Math.max(1, Math.ceil(players.length / size));
   // 発表後のページは再接続時も発表時刻を起点にする。
+  const duration = podium ? podiumDuration : resultDuration - podiumDuration;
+  const position = elapsed === null ? null : elapsed - (podium ? 0 : podiumDuration);
   const page =
-    elapsed === null
+    position === null
       ? Math.floor(now / 10000) % pages
-      : Math.min(
-          pages - 1,
-          Math.floor(
-            pages *
-              (podium ? elapsed / podiumDuration : (elapsed - podiumDuration) / (resultDuration - podiumDuration)),
-          ),
-        );
-  return { podium, page, pages, players: players.slice(page * size, (page + 1) * size) };
+      : Math.min(pages - 1, Math.floor((position * pages) / duration));
+  const nextDelay = position === null ? Infinity : Math.max(1, Math.ceil(((page + 1) * duration) / pages) - position);
+  return { podium, page, pages, nextDelay, players: players.slice(page * size, (page + 1) * size) };
 }
 
 export function countPoints(from: number, to: number, progress: number) {
