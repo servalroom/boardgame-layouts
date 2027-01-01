@@ -75,9 +75,16 @@ function selectScene(state: DirectorState, games: readonly Game[], now: number, 
 
 export function displayAt(state: DirectorState, games: readonly Game[], now: number) {
   const remaining = state.endsAt === null ? null : Math.max(0, state.endsAt - now);
+  const scene = selectScene(state, games, now, remaining);
+  // 次の秒境界で自動的に表示が変わるときだけ、直前にフェードアウトする。
+  const nextTick = now - (now % 1000) + 1000;
+  const next = selectScene(state, games, nextTick, state.endsAt === null ? null : state.endsAt - nextTick);
   return {
+    colonOn: Math.floor(now / 1000) % 2 === 0,
+    fadeOut:
+      scene.kind !== next.kind || (scene.kind === "showcase" && next.kind === "showcase" && scene.index !== next.index),
     clock: japanTime(now).slice(11, 16),
     remainingMinutes: remaining === null ? null : Math.ceil(remaining / MINUTE),
-    scene: selectScene(state, games, now, remaining),
+    scene,
   };
 }

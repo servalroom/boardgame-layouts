@@ -149,7 +149,7 @@ header {
   justify-content: space-evenly;
   gap: 3cqw;
 }
-time {
+:where(.center) time {
   font-size: 18cqw;
   letter-spacing: -0.05em;
 }
@@ -590,4 +590,22 @@ footer .track {
   text-align: right;
   font-size: 1.5cqw;
   margin-top: 0.35cqw;
+}
+
+@keyframes scene-enter {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .screen[data-colon-on="false"] .colon {
+    opacity: 0.18;
+  }
+  .screen > :is(.center, .scoreboard) {
+    animation: scene-enter 320ms ease-out;
+  }
+  .screen[data-fade-out="true"] > .center {
+    opacity: 0;
+    transition: opacity 220ms ease-in 780ms;
+  }
 }

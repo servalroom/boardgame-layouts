@@ -9,12 +9,19 @@ import { duration, landscape, type Work } from "./catalog.ts";
 import { memo, useEffect, useState } from "react";
 
 function Clock({ clock, digits }: { clock: string; digits: ScreenState["digits"] }) {
-  if (digits === "bold") return <time>{clock}</time>;
+  if (digits === "bold")
+    return (
+      <time dateTime={clock}>
+        {clock.slice(0, 2)}
+        <span className="colon">:</span>
+        {clock.slice(3)}
+      </time>
+    );
   return (
     <time className="flip" dateTime={clock}>
       <span>{clock[0]}</span>
       <span>{clock[1]}</span>
-      <b>:</b>
+      <b className="colon">:</b>
       <span>{clock[3]}</span>
       <span>{clock[4]}</span>
     </time>
@@ -71,7 +78,7 @@ export const Screen = memo(function Screen({ state }: { state: ScreenState }) {
 
   const { games, director, background, digits } = state;
   const match = visibleMatch(state.watch, now);
-  const { clock, remainingMinutes, scene } = displayAt(
+  const { clock, remainingMinutes, scene, colonOn, fadeOut } = displayAt(
     state.watch ? { ...director, mode: "clock", watchingMatchId: match?.matchId ?? null } : director,
     games,
     now,
@@ -84,7 +91,11 @@ export const Screen = memo(function Screen({ state }: { state: ScreenState }) {
   const covers = background === "covers" ? games.filter((g) => g.cover).slice(0, 8) : [];
   return (
     <div className="frame">
-      <div className={`screen ${background === "scenery" ? landscape(clock) : ""}`}>
+      <div
+        data-colon-on={colonOn}
+        data-fade-out={fadeOut}
+        className={`screen ${background === "scenery" ? landscape(clock) : ""}`}
+      >
         {covers.length > 0 && (
           <div className="covers">
             {covers.map((game) => (
@@ -105,16 +116,16 @@ export const Screen = memo(function Screen({ state }: { state: ScreenState }) {
           {(scene.kind === "showcase" || match) && (
             <div className="stamp">
               {remainingMinutes !== null && <small>残り {remainingMinutes} 分</small>}
-              {clock}
+              <Clock clock={clock} digits="bold" />
             </div>
           )}
         </header>
         {match ? (
           <Scoreboard match={match} now={now} />
         ) : scene.kind === "showcase" ? (
-          <Feature work={games[scene.index]} index={scene.index} total={games.length} />
+          <Feature key={games[scene.index].id} work={games[scene.index]} index={scene.index} total={games.length} />
         ) : (
-          <div className="center">
+          <div className="center" key={scene.kind}>
             <Clock clock={clock} digits={digits} />
             {remainingMinutes !== null && (
               <aside>

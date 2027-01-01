@@ -21,6 +21,8 @@ test("日本時間の当日に終了時刻を固定し、翌日に繰り越さ�
   assert.equal(endOfSession(now, "19:00"), Date.parse("2026-09-01T10:00:00Z"));
   assert.equal(displayAt(auto, games, now).clock, "01:02");
   assert.deepEqual(displayAt(auto, games, now + 86400000), {
+    colonOn: true,
+    fadeOut: false,
     clock: "01:02",
     remainingMinutes: 0,
     scene: { kind: "clock" },
@@ -99,4 +101,19 @@ test("終了時刻の変更と手動指定を次の描画に反映する", () =>
   assert.equal(displayAt({ ...auto, endsAt: start + 30 * minute }, games, start).scene.kind, "suggestions");
   assert.equal(displayAt({ ...auto, mode: "clock" }, games, start).scene.kind, "clock");
   assert.equal(displayAt({ ...auto, mode: "suggestions" }, games, start).scene.kind, "suggestions");
+});
+
+test("コロンは毎秒切り替わり、分が変わっても位相が揃う", () => {
+  for (const offset of [0, 60000]) {
+    const at = (ms: number) => displayAt(auto, games, start + offset + ms).colonOn;
+    assert.deepEqual([0, 999, 1000, 1999, 2000].map(at), [true, true, false, false, true]);
+  }
+});
+
+test("次の秒で作品や場面が変わる場合だけフェードアウトする", () => {
+  const at = (ms: number) => displayAt(auto, games, start + ms).fadeOut;
+  assert.deepEqual([18999, 19000, 19999, 20000, 39000, 59000].map(at), [false, true, true, false, true, true]);
+  assert.equal(displayAt(auto, games.slice(0, 1), start + 19000).fadeOut, false);
+  assert.equal(displayAt({ ...auto, watchingMatchId: "match" }, games, start + 19000).fadeOut, false);
+  assert.equal(displayAt(auto, games, end - 15 * minute - 1000).fadeOut, true);
 });
