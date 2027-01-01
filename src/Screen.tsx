@@ -5,30 +5,74 @@ import { gameLink, shelf } from "./shelf.ts";
 import { Track } from "./Track.tsx";
 import type { ScreenState } from "./session.ts";
 import { QRCodeSVG } from "qrcode.react";
-import { displayAt, nextTickDelay, remainingText } from "./director.ts";
+import { minuteTick, displayAt, nextTickDelay, remainingText } from "./director.ts";
 import { coverStrip, displayTitle, duration, landscape, type Work } from "./catalog.ts";
 import { memo, useEffect, useState, useLayoutEffect, useRef } from "react";
 
-function Clock({ clock, digits }: { clock: string; digits: ScreenState["digits"] }) {
-  if (digits === "bold")
+function Clock({ clock, digits, now }: { clock: string; digits: ScreenState["digits"]; now?: number }) {
+  const previous = useRef({ clock, now, digits });
+  const [from, setFrom] = useState("");
+  useLayoutEffect(() => {
+    const before = previous.current;
+    previous.current = { clock, now, digits };
+    if (before.clock === clock && digits === before.digits) return;
+    const animate =
+      now !== undefined &&
+      before.now !== undefined &&
+      digits === before.digits &&
+      minuteTick(before.now, now) &&
+      !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    setFrom(animate ? before.clock : "");
+  }, [clock, now, digits]);
+  useLayoutEffect(() => {
+    if (!from) return;
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    // 演出の途中で無効化すると animationend は発生しない。
+    const clear = () => setFrom("");
+    if (motion.matches) clear();
+    motion.addEventListener("change", clear);
+    return () => motion.removeEventListener("change", clear);
+  }, [from]);
+
+  function digit(i: number) {
+    const old = from[i];
+    const changing = old && old !== clock[i];
     return (
-      <time dateTime={clock}>
-        {clock.slice(0, 2)}
-        <span className="colon">
-          <i>:</i>
-        </span>
-        {clock.slice(3)}
-      </time>
+      <span className="digit">
+        <span className="current">{clock[i]}</span>
+        {changing && (
+          <span
+            className="turn"
+            aria-hidden="true"
+            onAnimationEnd={(e) => {
+              if (e.target === e.currentTarget) setFrom("");
+            }}
+          >
+            <span className="last">{old}</span>
+            {digits === "flip" && (
+              <>
+                <span className="upper">{old}</span>
+                <span className="lower">{clock[i]}</span>
+              </>
+            )}
+          </span>
+        )}
+      </span>
     );
+  }
   return (
-    <time className="flip" dateTime={clock}>
-      <span>{clock[0]}</span>
-      <span>{clock[1]}</span>
+    <time className={digits} dateTime={clock}>
+      <span className="pair">
+        {digit(0)}
+        {digit(1)}
+      </span>
       <b className="colon">
         <i>:</i>
       </b>
-      <span>{clock[3]}</span>
-      <span>{clock[4]}</span>
+      <span className="pair">
+        {digit(3)}
+        {digit(4)}
+      </span>
     </time>
   );
 }
@@ -218,7 +262,7 @@ export const Screen = memo(function Screen({ state }: { state: ScreenState }) {
           <Feature key={games[scene.index].id} work={games[scene.index]} index={scene.index} total={games.length} />
         ) : (
           <div className="center clock-scene">
-            <Clock clock={clock} digits={digits} />
+            <Clock clock={clock} digits={digits} now={now} />
             {remainingMinutes !== null &&
               (candidates.length ? (
                 <aside>
