@@ -1,7 +1,7 @@
 import { Confetti } from "./Confetti.tsx";
 import { Icon } from "./Icon.tsx";
 import { Scoreboard } from "./Scoreboard.tsx";
-import { scorePage, resultOver, visibleMatch } from "./watch.ts";
+import { podiumDuration, scorePage, resultOver, visibleMatch } from "./watch.ts";
 import { gameLink, shelf } from "./shelf.ts";
 import { Track } from "./Track.tsx";
 import type { ScreenState } from "./session.ts";
@@ -314,7 +314,7 @@ export const Screen = memo(function Screen({ state }: { state: ScreenState }) {
               {link.label}
             </div>
           )}
-          <Track />
+          <Track quietUntil={match?.endedAt ? match.endedAt * 1000 + podiumDuration : 0} />
         </footer>
       </div>
     </div>

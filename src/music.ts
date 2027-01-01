@@ -1,14 +1,27 @@
-export type Playback = { title: string; elapsed: number; duration: number; playing: boolean };
+export type Playback = { title: string; elapsed: number; duration: number; playing: boolean; startedAt: number | null };
 
 export function playback(
   title: string,
   audio: Pick<HTMLAudioElement, "duration" | "currentTime" | "paused">,
+  startedAt: number | null,
 ): Playback {
   return {
     title,
+    startedAt,
     elapsed: Math.floor(audio.currentTime),
     duration: Number.isFinite(audio.duration) ? Math.floor(audio.duration) : 0,
     playing: !audio.paused,
+  };
+}
+
+export function createTitleTimer(connectedAt: number) {
+  // 観戦を早く終了しても、勝者発表で抑止した曲は紹介し直さない。
+  let suppressedAt: number | null = null;
+  return (startedAt: number | null, now: number, quietUntil: number) => {
+    if (startedAt === null || startedAt <= connectedAt || startedAt > now) return 0;
+    if (startedAt < quietUntil) suppressedAt = startedAt;
+    if (startedAt === suppressedAt) return 0;
+    return Math.max(0, startedAt + 4000 - now);
   };
 }
 

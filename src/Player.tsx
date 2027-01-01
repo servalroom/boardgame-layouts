@@ -27,12 +27,15 @@ export function Player({ onChange }: { onChange: (track: Playback | null) => voi
   const [playing, setPlaying] = useState(false);
   const [error, setError] = useState("");
   const title = useRef("");
+  const lastPlayed = useRef<File | null>(null);
+  const startedAt = useRef<number | null>(null);
   const source = useRef("");
   useEffect(() => () => URL.revokeObjectURL(source.current), []);
 
   function update(audio: HTMLAudioElement) {
     setPlaying(!audio.paused);
-    if (title.current) onChange(playback(title.current, audio));
+    if (audio.paused) startedAt.current = null;
+    if (title.current) onChange(playback(title.current, audio, startedAt.current));
   }
   async function play(audio: HTMLAudioElement) {
     try {
@@ -46,12 +49,14 @@ export function Player({ onChange }: { onChange: (track: Playback | null) => voi
     const audio = element.current;
     if (!audio) return;
     audio.pause();
+    startedAt.current = null;
     URL.revokeObjectURL(source.current);
     source.current = "";
     setIndex(position);
     setError("");
     const file = list[position];
     if (!file) {
+      lastPlayed.current = null;
       title.current = "";
       audio.removeAttribute("src");
       audio.load();
@@ -102,6 +107,14 @@ export function Player({ onChange }: { onChange: (track: Playback | null) => voi
         loop={repeat === "one"}
         ref={element}
         onPlay={(e) => update(e.currentTarget)}
+        onPlaying={(e) => {
+          const audio = e.currentTarget;
+          const file = files[index];
+          if (!file || audio.paused || audio.currentSrc !== source.current || lastPlayed.current === file) return;
+          lastPlayed.current = file;
+          startedAt.current = Date.now();
+          update(audio);
+        }}
         onPause={(e) => update(e.currentTarget)}
         onTimeUpdate={(e) => update(e.currentTarget)}
         onDurationChange={(e) => update(e.currentTarget)}
