@@ -15,7 +15,9 @@ test("再読み込み時に終了日を保持し、翌日に繰り越さない",
   assert.equal(remaining(now), null);
   saveEndTime(storage, endOfSession(now, "19:00"));
   assert.equal(remaining(now), 48);
-  assert.equal(remaining(now + 86_400_000), 0);
+  assert.equal(remaining(Date.parse("2026-06-01T23:59:59+09:00")), 0);
+  assert.equal(remaining(Date.parse("2026-06-02T00:00:00+09:00")), null);
+  assert.equal(remaining(now + 86_400_000), null);
   saveEndTime(storage, null);
   assert.equal(remaining(now), null);
 });

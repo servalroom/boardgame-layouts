@@ -12,6 +12,7 @@ import type { Mode } from "./director.ts";
 import type { ScreenState } from "./session.ts";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
+import { displayPreferences } from "./preferences.ts";
 import { restoreControls, saveEndTime } from "./endTime.ts";
 import { endOfSession, japanTime } from "./director.ts";
 import { Screen } from "./Screen.tsx";
@@ -71,7 +72,12 @@ function Controls() {
     sessionStorage.setItem("channel", value);
     return value;
   });
-  const [state, setState] = useState(() => restoreControls(sessionStorage, Date.now()));
+  const [state, setState] = useState(() => ({
+    ...restoreControls(sessionStorage, Date.now()),
+    ...displayPreferences.load(),
+  }));
+  const { digits, background } = state;
+  useEffect(() => displayPreferences.save({ digits, background }), [digits, background]);
   const setCatalog = useCallback((games: Work[]) => setState((previous) => ({ ...previous, games })), []);
   const [channel] = useState(() => new BroadcastChannel(id));
   useEffect(() => () => channel.close(), [channel]);

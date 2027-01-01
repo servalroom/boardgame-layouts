@@ -1,3 +1,4 @@
+import { audioPreferences } from "./preferences.ts";
 import { PlaybackContext } from "./Track.tsx";
 import { useRef, useState, useEffect, useContext } from "react";
 import { audioFiles, adjacentTrack, timestamp, readTitle, playback, type Playback } from "./music.ts";
@@ -5,8 +6,13 @@ import { audioFiles, adjacentTrack, timestamp, readTitle, playback, type Playbac
 export function Player({ onChange }: { onChange: (track: Playback | null) => void }) {
   const track = useContext(PlaybackContext);
   const [dragging, setDragging] = useState(false);
-  const [volume, setVolume] = useState(100);
+  const [settings, setSettings] = useState(() => audioPreferences.load());
+  const { volume, repeat } = settings;
   const element = useRef<HTMLAudioElement>(null);
+  useEffect(() => {
+    if (element.current) element.current.volume = settings.volume / 100;
+    audioPreferences.save(settings);
+  }, [settings]);
   const [files, setFiles] = useState<File[]>([]);
   const [index, setIndex] = useState(0);
   const [playing, setPlaying] = useState(false);
@@ -84,6 +90,7 @@ export function Player({ onChange }: { onChange: (track: Playback | null) => voi
     >
       {/* biome-ignore lint/a11y/useMediaCaption: 幹事が選択したローカル BGM の再生専用 */}
       <audio
+        loop={repeat === "one"}
         ref={element}
         onPlay={(e) => update(e.currentTarget)}
         onPause={(e) => update(e.currentTarget)}
@@ -172,9 +179,8 @@ export function Player({ onChange }: { onChange: (track: Playback | null) => voi
         </button>
         <select
           aria-label="繰り返し"
-          onChange={(e) => {
-            if (element.current) element.current.loop = e.target.value === "one";
-          }}
+          value={repeat}
+          onChange={(e) => setSettings({ volume, repeat: e.target.value === "one" ? "one" : "all" })}
         >
           <option value="all">全曲リピート</option>
           <option value="one">1曲リピート</option>
@@ -185,8 +191,7 @@ export function Player({ onChange }: { onChange: (track: Playback | null) => voi
             type="range"
             value={volume}
             onChange={(e) => {
-              setVolume(e.target.valueAsNumber);
-              if (element.current) element.current.volume = e.target.valueAsNumber / 100;
+              setSettings({ volume: e.target.valueAsNumber, repeat });
             }}
           />
           {volume}%
