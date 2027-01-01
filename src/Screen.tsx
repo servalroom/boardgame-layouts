@@ -171,9 +171,13 @@ const CoverBackground = memo(function CoverBackground({ games }: { games: Work[]
 
 export const Screen = memo(function Screen({ state }: { state: ScreenState }) {
   const { games } = state;
-  const rehearsal = import.meta.env.DEV && !state.watch ? state.rehearsal : undefined;
-  const director = rehearsal?.director ?? state.director;
   const [realTime, setRealTime] = useState(Date.now);
+  // 再戦待ちでは購読を保ったまま仮想時刻に戻す。発表の終了判定には実時刻を使う。
+  const match = visibleMatch(state.watch, realTime);
+  const waiting = state.watch?.snapshot && resultOver(state.watch.snapshot.match, realTime);
+  const watching = state.watch && !waiting;
+  const rehearsal = import.meta.env.DEV && !watching ? state.rehearsal : undefined;
+  const director = rehearsal?.director ?? state.director;
   const now = rehearsal ? rehearsalNow(rehearsal, realTime) : realTime;
   useLayoutEffect(() => {
     let timer: number;
@@ -184,8 +188,8 @@ export const Screen = memo(function Screen({ state }: { state: ScreenState }) {
       setRealTime(realNow);
       if (rehearsal?.rate === 0) return;
       // 別々の時刻に開いた画面でも次の秒境界で描画を揃える。
-      const active = visibleMatch(state.watch, current);
-      const pageDelay = active?.endedAt ? scorePage(active, current, false).nextDelay : Infinity;
+      const active = visibleMatch(state.watch, realNow);
+      const pageDelay = active?.endedAt ? scorePage(active, realNow, false).nextDelay : Infinity;
       timer = window.setTimeout(
         tick,
         Math.min(pageDelay, Math.ceil(nextTickDelay(director, current) / (rehearsal?.rate ?? 1))),
@@ -201,9 +205,6 @@ export const Screen = memo(function Screen({ state }: { state: ScreenState }) {
     };
   }, [director, state.watch, rehearsal]);
 
-  const match = visibleMatch(state.watch, now);
-  const waiting = state.watch?.snapshot && resultOver(state.watch.snapshot.match, now);
-  const watching = state.watch && !waiting;
   const background = watching ? "white" : state.background;
   const showQR = !!(watching && state.watch?.showQR && match && !match.endedAt);
   const largeQR = showQR && match && (!match.live || !match.players.length);
