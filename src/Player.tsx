@@ -96,6 +96,14 @@ export function Player({ onChange }: { onChange: (track: Playback | null) => voi
       />
       <div className="row">
         <h2>BGM</h2>
+        {files.length > 0 && (
+          <>
+            <span>
+              {index + 1} / {files.length}
+            </span>
+            <b className="track-title">{track?.title ?? files[index]?.name}</b>
+          </>
+        )}
         <label className="choose">
           音源を選択
           <input
@@ -108,24 +116,18 @@ export function Player({ onChange }: { onChange: (track: Playback | null) => voi
             }}
           />
         </label>
-        <span className="drop-hint">MP3・WAV をドロップ</span>
+        {!files.length && <span className="drop-hint">MP3・WAV をドロップ</span>}
         {files.length > 0 && (
-          <>
-            <span>
-              {index + 1} / {files.length}
-            </span>
-            <b className="track-title">{track?.title ?? files[index]?.name}</b>
-            <button
-              type="button"
-              onClick={() => {
-                setFiles([]);
-                load([], 0, false);
-              }}
-            >
-              解除
-            </button>
-          </>
-        )}
+          <button
+            type="button"
+            onClick={() => {
+              setFiles([]);
+              load([], 0, false);
+            }}
+          >
+            解除
+          </button>
+        )}{" "}
       </div>
       {!files.length ? <p>複数選択できます。操作画面を再読み込みしたら音源を選び直してください。</p> : null}
       {files.length > 0 && (

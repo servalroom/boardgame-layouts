@@ -1,3 +1,4 @@
+import { modes, shortcut } from "./modes.ts";
 import { Icon } from "./Icon.tsx";
 import type { SetStateAction } from "react";
 import type { Watch } from "./watch.ts";
@@ -82,6 +83,14 @@ function Controls() {
       watch: typeof update === "function" ? update(previous.watch) : update,
     }));
   }, []);
+  const chooseMode = useCallback((mode: Mode) => {
+    const modeStartedAt = Date.now();
+    setState((previous) =>
+      previous.watch || previous.director.mode === mode
+        ? previous
+        : { ...previous, director: { ...previous.director, mode, modeStartedAt } },
+    );
+  }, []);
   const [music] = useState(() => new BroadcastChannel(`${id}:music`));
   useEffect(() => () => music.close(), [music]);
   useEffect(() => broadcast(music, track), [music, track]);
@@ -101,25 +110,45 @@ function Controls() {
           <Screen state={state} />
           <Player onChange={setTrack} />
         </section>
-        <section className="panel">
-          <ShelfPanel onLoad={setCatalog} />
+        <section className="panel settings">
+          <fieldset className="modes" disabled={!!state.watch}>
+            <legend>表示モード</legend>
+            {modes.map(({ mode, name, key }) => (
+              <button
+                type="button"
+                key={mode}
+                aria-keyshortcuts={key}
+                aria-pressed={state.director.mode === mode}
+                onKeyDown={(event) => {
+                  const next = shortcut(event.nativeEvent);
+                  if (!next) return;
+                  event.preventDefault();
+                  chooseMode(next);
+                  event.currentTarget
+                    .closest("fieldset")
+                    ?.querySelector<HTMLButtonElement>(`button[aria-keyshortcuts="${event.key}"]`)
+                    ?.focus();
+                }}
+                onClick={() => chooseMode(mode)}
+              >
+                <kbd>{key}</kbd>
+                {name}
+              </button>
+            ))}
+          </fieldset>
           <label>
-            表示モード
-            <select
-              disabled={state.watch !== null}
-              value={state.director.mode}
-              onChange={(e) =>
-                setState({
-                  ...state,
-                  director: { ...state.director, mode: e.target.value as Mode, modeStartedAt: Date.now() },
-                })
-              }
-            >
-              <option value="auto">自動</option>
-              <option value="showcase">作品紹介</option>
-              <option value="clock">大時計</option>
-              <option value="suggestions">あと一戦</option>
-            </select>
+            終了時刻
+            <input
+              type="time"
+              aria-label="終了時刻（日本時間）"
+              title="日本時間"
+              defaultValue={state.director.endsAt === null ? "" : japanTime(state.director.endsAt).slice(11, 16)}
+              onChange={(e) => {
+                const endsAt = endOfSession(Date.now(), e.currentTarget.value);
+                saveEndTime(sessionStorage, endsAt);
+                setState({ ...state, director: { ...state.director, endsAt } });
+              }}
+            />
           </label>
           <label>
             時計
@@ -143,18 +172,7 @@ function Controls() {
               <option value="tone">箱絵の色</option>
             </select>
           </label>
-          <label>
-            終了時刻（日本時間）
-            <input
-              type="time"
-              defaultValue={state.director.endsAt === null ? "" : japanTime(state.director.endsAt).slice(11, 16)}
-              onChange={(e) => {
-                const endsAt = endOfSession(Date.now(), e.currentTarget.value);
-                saveEndTime(sessionStorage, endsAt);
-                setState({ ...state, director: { ...state.director, endsAt } });
-              }}
-            />
-          </label>
+          <ShelfPanel onLoad={setCatalog} />
           <WatchControls watch={state.watch} setWatch={setWatch} />
         </section>
       </Workspace>
