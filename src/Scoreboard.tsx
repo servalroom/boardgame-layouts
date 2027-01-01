@@ -101,8 +101,8 @@ function Score({ player, index }: { player: ReturnType<typeof scoreRows>[number]
         )}
       </div>
       {winner && <strong>勝者</strong>}
-      <b>{name}</b>
-      <span className={ready ? "ready" : ""}>
+      <b title={name}>{name}</b>
+      <span className={points !== null && String(points / 100).length > 7 ? "ready large-score" : ready ? "ready" : ""}>
         {points !== null ? `${points / 100} 点` : ready ? "入力済み" : "未入力"}
       </span>
     </div>
