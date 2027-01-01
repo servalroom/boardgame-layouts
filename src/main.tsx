@@ -174,7 +174,7 @@ function Controls() {
           <label>
             終了時刻
             <input
-              key={state.rehearsal ? "rehearsal" : "real"}
+              key={state.rehearsal ? `rehearsal-${displayed.endsAt}` : "real"}
               type="time"
               disabled={!!state.rehearsal}
               aria-label="終了時刻（日本時間）"
