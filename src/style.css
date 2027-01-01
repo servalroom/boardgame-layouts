@@ -668,6 +668,9 @@ time {
   display: flex;
   align-items: center;
 }
+.sound-check {
+  margin-left: auto;
+}
 .choose {
   position: relative;
   overflow: hidden;

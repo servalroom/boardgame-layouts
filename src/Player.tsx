@@ -1,3 +1,4 @@
+import { playTestTone } from "./soundCheck.ts";
 import { audioPreferences } from "./preferences.ts";
 import { PlaybackContext } from "./Track.tsx";
 import { useRef, useState, useEffect, useContext } from "react";
@@ -26,6 +27,8 @@ export function Player({ onChange }: { onChange: (track: Playback | null) => voi
   const [index, setIndex] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [error, setError] = useState("");
+  const [testing, setTesting] = useState(false);
+  const [testFailed, setTestFailed] = useState(false);
   const title = useRef("");
   const lastPlayed = useRef<File | null>(null);
   const startedAt = useRef<number | null>(null);
@@ -36,6 +39,18 @@ export function Player({ onChange }: { onChange: (track: Playback | null) => voi
     setPlaying(!audio.paused);
     if (audio.paused) startedAt.current = null;
     if (title.current) onChange(playback(title.current, audio, startedAt.current));
+  }
+  async function checkSound() {
+    if (!element.current || playing || testing) return;
+    setTesting(true);
+    setTestFailed(false);
+    try {
+      await playTestTone(element.current);
+    } catch {
+      setTestFailed(true);
+    } finally {
+      setTesting(false);
+    }
   }
   async function play(audio: HTMLAudioElement) {
     try {
@@ -156,7 +171,16 @@ export function Player({ onChange }: { onChange: (track: Playback | null) => voi
           >
             解除
           </button>
-        )}{" "}
+        )}
+        <button
+          type="button"
+          className="sound-check"
+          title={playing ? "BGM を一時停止するとテストできます" : "短いテスト音を鳴らす"}
+          disabled={playing || testing}
+          onClick={checkSound}
+        >
+          {testing ? "テスト中" : "テスト音"}
+        </button>
       </div>
       {!files.length ? <p>複数選択できます。操作画面を再読み込みしたら音源を選び直してください。</p> : null}
       {files.length > 0 && (
@@ -186,6 +210,7 @@ export function Player({ onChange }: { onChange: (track: Playback | null) => voi
         </button>
         <button
           className="play"
+          disabled={testing}
           type="button"
           onClick={() => {
             const audio = element.current;
@@ -228,6 +253,9 @@ export function Player({ onChange }: { onChange: (track: Playback | null) => voi
           消音
         </label>
       </div>
+      {testFailed && (
+        <p role="alert">テスト音を再生できません。端末の出力先とブラウザの音声設定を確認し、もう一度お試しください。</p>
+      )}
       {error && <p role="alert">{error}</p>}
     </section>
   );
