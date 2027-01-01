@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { parseMatch, visibleMatch } from "../src/watch.ts";
+import { parseMatch, visibleMatch, scoreRows, resultRemaining } from "../src/watch.ts";
 
 const target = { roomId: crypto.randomUUID(), matchId: crypto.randomUUID(), roomName: "南", title: "森" };
 const raw = {
@@ -35,7 +35,7 @@ test("公開対戦では負の点数、0点、未入力を区別する", () => {
     [-100, 1000, null, 0],
   );
 });
-test("別の対戦と終了後の結果を表示しない", () => {
+test("別の対戦と不完全な発表結果を表示しない", () => {
   assert.equal(parseMatch(target, { ...raw, matchId: crypto.randomUUID() }), null);
   assert.equal(parseMatch(target, { ...raw, roomId: crypto.randomUUID() }), null);
   assert.throws(() => parseMatch(target, { ...raw, endedAt: 123 }));
@@ -46,4 +46,59 @@ test("操作画面の更新が途絶えたらテレビ単独で観戦情報を�
   const watch = { snapshot: { match, checkedAt: 100 }, showQR: true };
   assert.equal(visibleMatch(watch, 40099), match);
   assert.equal(visibleMatch(watch, 40100), null);
+});
+
+test("入力中は参加順、公開時は勝利条件順で未入力を最後にする", () => {
+  const hidden = parseMatch(target, raw);
+  assert.ok(hidden);
+  assert.deepEqual(
+    scoreRows(hidden).map((p) => [p.displayName, p.points]),
+    [
+      ["B", null],
+      ["A", null],
+      ["C", null],
+    ],
+  );
+  for (const low of [false, true]) {
+    const active = parseMatch(target, {
+      ...raw,
+      live: true,
+      low,
+      players: [...raw.players, { displayName: "D", ready: true, points: 0 }],
+    });
+    assert.ok(active);
+    assert.deepEqual(
+      scoreRows(active).map((p) => p.points),
+      low ? [-100, 0, 1000, null] : [1000, 0, -100, null],
+    );
+    assert.ok(scoreRows(active).every((p) => !p.winner));
+  }
+});
+
+test("同点の勝者を全員強調し、発表から20秒で結果を隠す", () => {
+  const result = parseMatch(target, {
+    ...raw,
+    endedAt: 100,
+    nextMatchId: null,
+    players: [raw.players[0], raw.players[1], { ...raw.players[1], displayName: "D" }],
+  });
+  assert.ok(result);
+  assert.deepEqual(
+    scoreRows(result).map((p) => [p.displayName, p.winner]),
+    [
+      ["A", true],
+      ["D", true],
+      ["B", false],
+    ],
+  );
+  const watch = { snapshot: { match: result, checkedAt: 119000 }, showQR: true };
+  assert.equal(visibleMatch(watch, 119999), result);
+  assert.equal(visibleMatch(watch, 120000), null);
+});
+
+test("発表19秒後に取得した操作画面は次の取得を待たず1秒後に再戦待ちになる", () => {
+  assert.equal(resultRemaining(100, 119000), 1000);
+  assert.equal(resultRemaining(100, 119999), 1);
+  assert.equal(resultRemaining(100, 120000), 0);
+  assert.equal(resultRemaining(100, 124000), 0);
 });

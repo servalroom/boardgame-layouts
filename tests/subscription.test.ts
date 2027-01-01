@@ -10,6 +10,7 @@ test("観戦の更新と解除", async (t) => {
   let poll: () => void;
   let socket: Socket;
   let reconnect: () => void;
+  let scheduled = 0;
   let response: () => Promise<Response> = async () => Response.json(data);
   class Socket {
     onclose?: () => void;
@@ -34,6 +35,7 @@ test("観戦の更新と解除", async (t) => {
     clearInterval() {},
     setTimeout(fn: () => void, ms: number) {
       assert.equal(ms, 5000);
+      scheduled++;
       reconnect = fn;
       return 2;
     },
@@ -111,4 +113,86 @@ test("観戦の更新と解除", async (t) => {
   finish();
   late.resolve(Response.json(data));
   await flush();
+
+  const nextMatchId = crypto.randomUUID();
+  let followed = "";
+  const published = {
+    ...data,
+    players: [{ displayName: "A", points: 0, ready: true }],
+    endedAt: Math.floor(Date.now() / 1000),
+    nextMatchId,
+  };
+  response = async () => Response.json(published);
+  const cancel = followMatch(
+    room,
+    (value) => values.push(value),
+    () => assert.fail("同じ作品の再戦"),
+    (next) => {
+      followed = next.matchId;
+    },
+  );
+  t.after(cancel);
+  await flush();
+  assert.equal(followed, "");
+  assert.ok(socket.closed);
+  assert.equal(values.at(-1)?.match.endedAt, published.endedAt);
+  t.mock.method(Date, "now", () => published.endedAt * 1000 + 20000);
+  const beforeFailure = scheduled;
+  response = async () => {
+    throw new TypeError("通信エラー");
+  };
+  reconnect();
+  await flush();
+  assert.equal(values.at(-1), null);
+  assert.equal(scheduled, beforeFailure + 1);
+  response = async () => new Response(null, { status: 503 });
+  reconnect();
+  await flush();
+  assert.equal(scheduled, beforeFailure + 2);
+  response = async () => Response.json(published);
+  reconnect();
+  await flush();
+  assert.equal(followed, nextMatchId);
+  assert.equal(scheduled, beforeFailure + 2);
+
+  for (const status of [401, 403, 404, 410]) {
+    response = async () => Response.json(published);
+    let ended = false;
+    const unsubscribe = followMatch(
+      room,
+      () => {},
+      () => {
+        ended = true;
+      },
+    );
+    t.after(unsubscribe);
+    await flush();
+    const beforeEnd = scheduled;
+    response = async () => new Response(null, { status });
+    reconnect();
+    await flush();
+    assert.ok(ended);
+    assert.equal(scheduled, beforeEnd);
+  }
+
+  for (const action of ["offline", "cancel"]) {
+    response = async () => Response.json(published);
+    const unsubscribe = followMatch(
+      room,
+      () => {},
+      () => assert.fail("終了通知"),
+    );
+    t.after(unsubscribe);
+    await flush();
+    const beforeAbort = scheduled;
+    const inFlight = Promise.withResolvers<Response>();
+    response = () => inFlight.promise;
+    reconnect();
+    if (action === "offline") browser.dispatchEvent(new Event("offline"));
+    else unsubscribe();
+    inFlight.reject(new TypeError("通信エラー"));
+    await flush();
+    assert.equal(scheduled, beforeAbort);
+    unsubscribe();
+  }
 });
