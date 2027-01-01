@@ -93,7 +93,7 @@ export function reportDisplay(session: string) {
   window.addEventListener("pageshow", show);
   document.addEventListener("fullscreenchange", sync);
   document.addEventListener("visibilitychange", sync);
-  const poll = window.setInterval(send, interval);
+  const poll = window.setInterval(sync, interval);
   void sync();
   return () => {
     window.clearInterval(poll);

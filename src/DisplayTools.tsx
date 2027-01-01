@@ -19,18 +19,18 @@ export function DisplayLink({ id }: { id: string }) {
     ? seen
       ? "テレビ切断"
       : "テレビ未接続"
-    : !visible.length
-      ? "テレビ非表示"
-      : visible.length > 1
-        ? `テレビ ${visible.length}画面`
-        : "テレビ接続中";
+    : reports.length === 1 && visible.length === 1
+      ? "テレビ接続中"
+      : `テレビ ${reports.length}画面接続・${visible.length ? `${visible.length}画面表示中` : "すべて非表示"}`;
   return (
     <div className="display-link">
-      <span role="status" data-connected={visible.length > 0}>
+      <span role="status" data-connected={connected}>
         {status}
         {visible.length > 0 && (
           <small>
-            　{visible.every((r) => r.full) ? "全画面" : "ウィンドウ"}　
+            {" ・ "}
+            {visible.every((r) => r.full) ? "全画面" : "ウィンドウ"}
+            {" ・ "}
             {visible.every((r) => r.awake) ? "スリープ抑止中" : "スリープ抑止なし"}
           </small>
         )}
