@@ -91,16 +91,6 @@ function Controls() {
         : { ...previous, director: { ...previous.director, mode, modeStartedAt } },
     );
   }, []);
-  useEffect(() => {
-    function keydown(e: KeyboardEvent) {
-      if (e.target instanceof HTMLElement && (e.target.isContentEditable || e.target.closest("input,select,textarea")))
-        return;
-      const mode = shortcut(e);
-      if (mode) chooseMode(mode);
-    }
-    window.addEventListener("keydown", keydown);
-    return () => window.removeEventListener("keydown", keydown);
-  }, [chooseMode]);
   const [music] = useState(() => new BroadcastChannel(`${id}:music`));
   useEffect(() => () => music.close(), [music]);
   useEffect(() => broadcast(music, track), [music, track]);
@@ -129,6 +119,16 @@ function Controls() {
                 key={mode}
                 aria-keyshortcuts={key}
                 aria-pressed={state.director.mode === mode}
+                onKeyDown={(event) => {
+                  const next = shortcut(event.nativeEvent);
+                  if (!next) return;
+                  event.preventDefault();
+                  chooseMode(next);
+                  event.currentTarget
+                    .closest("fieldset")
+                    ?.querySelector<HTMLButtonElement>(`button[aria-keyshortcuts="${event.key}"]`)
+                    ?.focus();
+                }}
                 onClick={() => chooseMode(mode)}
               >
                 <kbd>{key}</kbd>
