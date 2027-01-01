@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { displayAt, endOfSession, type DirectorState } from "../src/director.ts";
+import { nextTickDelay, displayAt, endOfSession, type DirectorState } from "../src/director.ts";
 
 const start = Date.parse("2026-09-01T15:00:00+09:00");
 const end = Date.parse("2026-09-01T19:00:00+09:00");
@@ -21,6 +21,8 @@ test("日本時間の当日に終了時刻を固定し、翌日に繰り越さ�
   assert.equal(endOfSession(now, "19:00"), Date.parse("2026-09-01T10:00:00Z"));
   assert.equal(displayAt(auto, games, now).clock, "01:02");
   assert.deepEqual(displayAt(auto, games, now + 86400000), {
+    colonOn: true,
+    leaving: false,
     clock: "01:02",
     remainingMinutes: 0,
     scene: { kind: "clock" },
@@ -99,4 +101,32 @@ test("終了時刻の変更と手動指定を次の描画に反映する", () =>
   assert.equal(displayAt({ ...auto, endsAt: start + 30 * minute }, games, start).scene.kind, "suggestions");
   assert.equal(displayAt({ ...auto, mode: "clock" }, games, start).scene.kind, "clock");
   assert.equal(displayAt({ ...auto, mode: "suggestions" }, games, start).scene.kind, "suggestions");
+});
+
+test("コロンは毎秒切り替わり、分が変わっても位相が揃う", () => {
+  for (const offset of [0, 60000]) {
+    const at = (ms: number) => displayAt(auto, games, start + offset + ms).colonOn;
+    assert.deepEqual([0, 999, 1000, 1999, 2000].map(at), [true, true, false, false, true]);
+  }
+});
+
+test("端数のある開始時刻でも退場と次の作品を秒境界とは別に予約する", () => {
+  const state = { ...auto, modeStartedAt: start + 1 };
+  assert.equal(nextTickDelay(state, start + 19005), 756);
+  assert.equal(displayAt(state, games, start + 19760).leaving, false);
+  assert.equal(displayAt(state, games, start + 19761).leaving, true);
+  assert.equal(nextTickDelay(state, start + 19766), 234);
+  assert.equal(nextTickDelay(state, start + 20000), 1);
+  assert.equal(displayAt(state, games, start + 20000).leaving, true);
+  assert.deepEqual(displayAt(state, games, start + 20005).scene, { kind: "showcase", index: 1 });
+});
+
+test("同じ作品の継続や観戦中に退場を始めず、自動の時計・候補への遷移では開始する", () => {
+  assert.equal(displayAt(auto, games.slice(0, 1), start + 19900).leaving, false);
+  assert.equal(displayAt({ ...auto, watchingMatchId: "match" }, games, start + 19900).leaving, false);
+  assert.equal(displayAt(auto, games, start + 39900).leaving, true);
+  const state = { ...auto, endsAt: start + 60 * minute + 5500 };
+  assert.equal(nextTickDelay(state, start + 5000), 260);
+  assert.equal(displayAt(state, games, start + 5260).leaving, true);
+  assert.equal(displayAt(state, games, start + 5500).scene.kind, "suggestions");
 });

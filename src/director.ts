@@ -73,11 +73,41 @@ function selectScene(state: DirectorState, games: readonly Game[], now: number, 
   return { kind: "clock" };
 }
 
+// 作品の開始時刻は秒境界に限らない。時計の更新とは別に退場と切り替えの時刻を拾う。
+const EXIT_MS = 240;
+function slotEnd(state: DirectorState, now: number) {
+  const slot = Math.max(0, Math.floor((now - state.modeStartedAt) / SLOT));
+  const end = state.modeStartedAt + (slot + 1) * SLOT;
+  if (state.mode === "auto" && state.endsAt !== null) {
+    const suggestionsAt = state.endsAt - 60 * MINUTE;
+    if (suggestionsAt > now) return Math.min(end, suggestionsAt);
+  }
+  return end;
+}
+
+export function nextTickDelay(state: DirectorState, now: number) {
+  const second = 1000 - (now % 1000);
+  if (state.mode !== "auto" && state.mode !== "showcase") return second;
+  const left = slotEnd(state, now) - now;
+  return Math.min(second, left > EXIT_MS ? left - EXIT_MS : left);
+}
+
 export function displayAt(state: DirectorState, games: readonly Game[], now: number) {
   const remaining = state.endsAt === null ? null : Math.max(0, state.endsAt - now);
+  const scene = selectScene(state, games, now, remaining);
+  let leaving = false;
+  if (scene.kind === "showcase") {
+    const end = slotEnd(state, now);
+    if (end - now <= EXIT_MS) {
+      const next = selectScene(state, games, end, state.endsAt === null ? null : state.endsAt - end);
+      leaving = next.kind !== "showcase" || scene.index !== next.index;
+    }
+  }
   return {
+    colonOn: Math.floor(now / 1000) % 2 === 0,
+    leaving,
     clock: japanTime(now).slice(11, 16),
     remainingMinutes: remaining === null ? null : Math.ceil(remaining / MINUTE),
-    scene: selectScene(state, games, now, remaining),
+    scene,
   };
 }

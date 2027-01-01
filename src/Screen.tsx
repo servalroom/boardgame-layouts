@@ -4,17 +4,24 @@ import { gameLink, shelf } from "./shelf.ts";
 import { Track } from "./Track.tsx";
 import type { ScreenState } from "./session.ts";
 import { QRCodeSVG } from "qrcode.react";
-import { displayAt } from "./director.ts";
+import { displayAt, nextTickDelay } from "./director.ts";
 import { duration, landscape, type Work } from "./catalog.ts";
 import { memo, useEffect, useState } from "react";
 
 function Clock({ clock, digits }: { clock: string; digits: ScreenState["digits"] }) {
-  if (digits === "bold") return <time>{clock}</time>;
+  if (digits === "bold")
+    return (
+      <time dateTime={clock}>
+        {clock.slice(0, 2)}
+        <span className="colon">:</span>
+        {clock.slice(3)}
+      </time>
+    );
   return (
     <time className="flip" dateTime={clock}>
       <span>{clock[0]}</span>
       <span>{clock[1]}</span>
-      <b>:</b>
+      <b className="colon">:</b>
       <span>{clock[3]}</span>
       <span>{clock[4]}</span>
     </time>
@@ -42,13 +49,14 @@ function Feature({ work, index, total }: { work: Work; index: number; total: num
       </small>
       <div>
         <h2>{work.title}</h2>
-        {[work.players, duration(work)].filter(Boolean).join("　")}
+        <span className="feature-meta">{[work.players, duration(work)].filter(Boolean).join("　")}</span>
       </div>
     </div>
   );
 }
 
 export const Screen = memo(function Screen({ state }: { state: ScreenState }) {
+  const { games, director, background, digits } = state;
   const [now, setNow] = useState(Date.now);
   useEffect(() => {
     let timer: number;
@@ -57,7 +65,7 @@ export const Screen = memo(function Screen({ state }: { state: ScreenState }) {
       const current = Date.now();
       setNow(current);
       // 別々の時刻に開いた画面でも次の秒境界で描画を揃える。
-      timer = window.setTimeout(tick, 1000 - (current % 1000));
+      timer = window.setTimeout(tick, nextTickDelay(director, current));
     };
     tick();
     window.addEventListener("pageshow", tick);
@@ -67,11 +75,10 @@ export const Screen = memo(function Screen({ state }: { state: ScreenState }) {
       window.removeEventListener("pageshow", tick);
       document.removeEventListener("visibilitychange", tick);
     };
-  }, []);
+  }, [director]);
 
-  const { games, director, background, digits } = state;
   const match = visibleMatch(state.watch, now);
-  const { clock, remainingMinutes, scene } = displayAt(
+  const { clock, remainingMinutes, scene, colonOn, leaving } = displayAt(
     state.watch ? { ...director, mode: "clock", watchingMatchId: match?.matchId ?? null } : director,
     games,
     now,
@@ -84,7 +91,11 @@ export const Screen = memo(function Screen({ state }: { state: ScreenState }) {
   const covers = background === "covers" ? games.filter((g) => g.cover).slice(0, 8) : [];
   return (
     <div className="frame">
-      <div className={`screen ${background === "scenery" ? landscape(clock) : ""}`}>
+      <div
+        data-colon-on={colonOn}
+        data-leaving={leaving}
+        className={`screen ${background === "scenery" ? landscape(clock) : ""}`}
+      >
         {covers.length > 0 && (
           <div className="covers">
             {covers.map((game) => (
@@ -105,24 +116,24 @@ export const Screen = memo(function Screen({ state }: { state: ScreenState }) {
           {(scene.kind === "showcase" || match) && (
             <div className="stamp">
               {remainingMinutes !== null && <small>残り {remainingMinutes} 分</small>}
-              {clock}
+              <Clock clock={clock} digits="bold" />
             </div>
           )}
         </header>
         {match ? (
-          <Scoreboard match={match} now={now} />
+          <Scoreboard key={match.matchId} match={match} now={now} />
         ) : scene.kind === "showcase" ? (
-          <Feature work={games[scene.index]} index={scene.index} total={games.length} />
+          <Feature key={games[scene.index].id} work={games[scene.index]} index={scene.index} total={games.length} />
         ) : (
-          <div className="center">
+          <div className="center clock-scene">
             <Clock clock={clock} digits={digits} />
-            {remainingMinutes !== null && (
-              <aside>
-                残り
-                <div>
-                  <strong>{remainingMinutes}</strong> 分
-                </div>
-                {candidates.length > 0 && (
+            {remainingMinutes !== null &&
+              (candidates.length ? (
+                <aside>
+                  残り
+                  <div>
+                    <strong>{remainingMinutes}</strong> 分
+                  </div>
                   <div className="choices">
                     今から遊べるゲーム候補
                     {candidates.map((game) => (
@@ -132,9 +143,10 @@ export const Screen = memo(function Screen({ state }: { state: ScreenState }) {
                       </div>
                     ))}
                   </div>
-                )}
-              </aside>
-            )}
+                </aside>
+              ) : (
+                <div className="clock-remaining">残り {remainingMinutes} 分</div>
+              ))}
           </div>
         )}
         <footer>

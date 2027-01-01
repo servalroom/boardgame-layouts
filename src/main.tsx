@@ -159,5 +159,6 @@ function Controls() {
 }
 
 const tv = new URLSearchParams(location.search).get("tv");
+document.title = `${tv ? "テレビ画面" : "操作画面"}｜${document.title}`;
 const root = document.getElementById("root");
 if (root) createRoot(root).render(tv ? <Television id={tv} /> : <Controls />);
