@@ -75,7 +75,7 @@ test("入力中は参加順、公開時は勝利条件順で未入力を最後�
   }
 });
 
-test("同点の勝者を全員強調し、発表から20秒で結果を隠す", () => {
+test("同点の勝者を全員強調し、発表から60秒で結果を隠す", () => {
   const result = parseMatch(target, {
     ...raw,
     endedAt: 100,
@@ -91,19 +91,19 @@ test("同点の勝者を全員強調し、発表から20秒で結果を隠す", 
       ["B", false],
     ],
   );
-  const watch = { snapshot: { match: result, checkedAt: 119000 }, showQR: true };
-  assert.equal(visibleMatch(watch, 119999), result);
-  assert.equal(visibleMatch(watch, 120000), null);
+  const watch = { snapshot: { match: result, checkedAt: 159000 }, showQR: true };
+  assert.equal(visibleMatch(watch, 159999), result);
+  assert.equal(visibleMatch(watch, 160000), null);
 });
 
-test("発表19秒後に取得した操作画面は次の取得を待たず1秒後に再戦待ちになる", () => {
-  assert.equal(resultRemaining(100, 119000), 1000);
-  assert.equal(resultRemaining(100, 119999), 1);
-  assert.equal(resultRemaining(100, 120000), 0);
-  assert.equal(resultRemaining(100, 124000), 0);
+test("発表59秒後に取得した操作画面は次の取得を待たず1秒後に再戦待ちになる", () => {
+  assert.equal(resultRemaining(100, 159000), 1000);
+  assert.equal(resultRemaining(100, 159999), 1);
+  assert.equal(resultRemaining(100, 160000), 0);
+  assert.equal(resultRemaining(100, 164000), 0);
 });
 
-test("発表から6秒間は同点の勝者を紹介し、残る14秒で全員の得点を巡回する", () => {
+test("発表から6秒間は同点の勝者を紹介し、残る54秒で全員の得点を巡回する", () => {
   const players = Array.from({ length: 12 }, (_, i) => ({
     displayName: String(i),
     points: i < 5 ? 0 : i * 100,
@@ -123,9 +123,9 @@ test("発表から6秒間は同点の勝者を紹介し、残る14秒で全員�
   assert.ok(at(5999).podium);
   assert.ok(!at(6000).podium);
   assert.equal(at(6000).players.length, 8);
-  assert.equal(at(12999).page, 0);
-  assert.equal(at(13000).page, 1);
-  assert.equal(at(19999).players.at(-1)?.seat, 11);
+  assert.equal(at(32999).page, 0);
+  assert.equal(at(33000).page, 1);
+  assert.equal(at(59999).players.at(-1)?.seat, 11);
 });
 
 test("得点は増減とも整数の最小単位で補間し、最後は確定値と一致する", () => {

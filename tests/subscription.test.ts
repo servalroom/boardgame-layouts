@@ -136,7 +136,12 @@ test("観戦の更新と解除", async (t) => {
   assert.equal(followed, "");
   assert.ok(socket.closed);
   assert.equal(values.at(-1)?.match.endedAt, published.endedAt);
-  t.mock.method(Date, "now", () => published.endedAt * 1000 + 20000);
+  let elapsed = 59999;
+  t.mock.method(Date, "now", () => published.endedAt * 1000 + elapsed);
+  reconnect();
+  await flush();
+  assert.equal(followed, "");
+  elapsed = 60000;
   const beforeFailure = scheduled;
   response = async () => {
     throw new TypeError("通信エラー");

@@ -38,7 +38,7 @@ export function parseMatch(target: Room, data: unknown) {
   return value.matchId === target.matchId && value.roomId === target.roomId ? value : null;
 }
 
-export const resultDuration = 20000;
+export const resultDuration = 60_000;
 export function resultRemaining(endedAt: number, now: number) {
   return Math.max(0, endedAt * 1000 + resultDuration - now);
 }
