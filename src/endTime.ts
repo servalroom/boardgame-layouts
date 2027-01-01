@@ -1,3 +1,4 @@
+import { endOfSession } from "./director.ts";
 import { initialState } from "./session.ts";
 
 const key = "endsAt";
@@ -7,7 +8,10 @@ export function restoreControls(storage: Pick<Storage, "getItem">, now: number) 
   const value = storage.getItem(key);
   if (value && /^\d+$/.test(value)) {
     const endsAt = Number(value);
-    if (Number.isFinite(new Date(endsAt).getTime())) state.director.endsAt = endsAt;
+    const midnight = endOfSession(now, "00:00");
+    if (midnight !== null && endsAt >= midnight && endsAt < midnight + 86_400_000) {
+      state.director.endsAt = endsAt;
+    }
   }
   return state;
 }
