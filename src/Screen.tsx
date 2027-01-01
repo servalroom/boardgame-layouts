@@ -24,6 +24,16 @@ function Clock({ clock, digits, now }: { clock: string; digits: ScreenState["dig
       !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     setFrom(animate ? before.clock : "");
   }, [clock, now, digits]);
+  useLayoutEffect(() => {
+    if (!from) return;
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    // 演出の途中で無効化すると animationend は発生しない。
+    const clear = () => setFrom("");
+    if (motion.matches) clear();
+    motion.addEventListener("change", clear);
+    return () => motion.removeEventListener("change", clear);
+  }, [from]);
+
   function digit(i: number) {
     const old = from[i];
     const changing = old && old !== clock[i];
