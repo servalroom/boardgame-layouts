@@ -7,7 +7,7 @@ import { Track } from "./Track.tsx";
 import type { ScreenState } from "./session.ts";
 import { QRCodeSVG } from "qrcode.react";
 import { minuteTick, displayAt, nextTickDelay, remainingText } from "./director.ts";
-import { addedToday, coverStrip, displayTitle, duration, landscape, type Work } from "./catalog.ts";
+import { addedToday, coverStrip, coverWarmth, displayTitle, duration, landscape, type Work } from "./catalog.ts";
 import { memo, useEffect, useState, useLayoutEffect, useRef } from "react";
 
 function Colon() {
@@ -219,6 +219,11 @@ export const Screen = memo(function Screen({ state }: { state: ScreenState }) {
   return (
     <div className="frame">
       <div
+        style={
+          background === "covers"
+            ? { backgroundColor: `color-mix(in srgb, #fafbfd, #fff3e5 ${coverWarmth(clock) * 100}%)` }
+            : undefined
+        }
         data-watching={!!watching}
         data-late={remainingMinutes !== null && remainingMinutes <= 15}
         data-colon-on={colonOn}
