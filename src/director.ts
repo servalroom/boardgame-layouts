@@ -1,5 +1,6 @@
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
+const LEAD = 5_000;
 const CHIME = 10_000;
 const SLOT = 20_000;
 const JST_OFFSET = 9 * 60 * MINUTE;
@@ -20,7 +21,7 @@ export type DirectorState = {
 };
 
 type Scene =
-  | { kind: "clock" }
+  | { kind: "clock"; lights?: number }
   | { kind: "countdown" }
   | { kind: "showcase"; index: number }
   | { kind: "suggestions"; gameIds: string[] }
@@ -51,9 +52,11 @@ function candidates(games: readonly Game[], remaining: number): string[] {
   return [ids[0], ids[Math.floor(ids.length / 2)], ids[ids.length - 1]];
 }
 
-// 時報の10秒を通常巡回の経過時間から除き、紹介中の作品を飛ばさない。
+// 正時前後の15秒を通常巡回の経過時間から除き、紹介中の作品を飛ばさない。
 function rotationTime(time: number) {
-  return time - Math.floor(time / HOUR) * CHIME - Math.min(time % HOUR, CHIME);
+  const shifted = time + LEAD;
+  const pause = LEAD + CHIME;
+  return shifted - Math.floor(shifted / HOUR) * pause - Math.min(shifted % HOUR, pause);
 }
 
 function rotation(state: DirectorState, now: number) {
@@ -74,6 +77,8 @@ function selectScene(state: DirectorState, games: readonly Game[], now: number, 
   let mode = state.mode;
   if (mode === "auto") {
     if (remaining !== null && remaining <= 5 * MINUTE) return { kind: "countdown" };
+    const untilHour = HOUR - (now % HOUR);
+    if (untilHour <= LEAD) return { kind: "clock", lights: 1 + Math.floor((LEAD - untilHour) / 1000) };
     if (now % HOUR < CHIME || (remaining !== null && remaining <= 15 * MINUTE)) return { kind: "clock" };
     if (remaining !== null && remaining <= 30 * MINUTE) {
       // 毎分、候補一覧の後に最大2作品を紹介する。作品番号とQRは元の一覧を参照する。
@@ -105,12 +110,12 @@ const EXIT_MS = 240;
 function slotEnd(state: DirectorState, now: number) {
   const { end } = rotation(state, now);
   if (state.mode !== "auto") return end;
-  const hour = now + HOUR - (now % HOUR);
-  if (state.endsAt === null) return Math.min(end, hour);
+  const chimeStart = now + HOUR - ((now + LEAD) % HOUR);
+  if (state.endsAt === null) return Math.min(end, chimeStart);
   const remaining = state.endsAt - now;
-  if (remaining > HOUR) return Math.min(end, hour, state.endsAt - HOUR);
-  if (remaining > 30 * MINUTE) return Math.min(hour, state.endsAt - 30 * MINUTE);
-  if (remaining > 15 * MINUTE) return Math.min(hour, now + (remaining % SLOT || SLOT));
+  if (remaining > HOUR) return Math.min(end, chimeStart, state.endsAt - HOUR);
+  if (remaining > 30 * MINUTE) return Math.min(chimeStart, state.endsAt - 30 * MINUTE);
+  if (remaining > 15 * MINUTE) return Math.min(chimeStart, now + (remaining % SLOT || SLOT));
   return end;
 }
 

@@ -1002,6 +1002,24 @@ footer .track {
   position: absolute;
   right: 0;
 }
+.chime {
+  position: absolute;
+  top: 84%;
+  display: flex;
+  gap: 3cqw;
+}
+.chime-dot {
+  width: 1.5cqw;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #cbd8ef;
+}
+.chime [data-lit="true"] {
+  background: #123bd7;
+}
+.clock-remaining + .chime {
+  top: 99%;
+}
 .clock-remaining {
   position: absolute;
   top: 82%;

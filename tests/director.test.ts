@@ -161,21 +161,36 @@ test("時計は通常の分境界だけ動かし、復帰や時計の巻き戻�
   }
 });
 
-test("正時から10秒だけ自動表示を時計に切り替え、手動と観戦には割り込まない", () => {
+test("正時の5秒前から10秒後まで自動表示を時計に切り替え、手動と観戦には割り込まない", () => {
   const hour = Date.parse("2026-09-01T16:00:00+09:00");
   const state = { ...auto, modeStartedAt: hour - 15000, endsAt: null };
   const at = (ms: number) => displayAt(state, games, hour + ms);
-  assert.equal(at(-241).leaving, false);
-  assert.equal(at(-240).leaving, true);
-  assert.equal(at(-1).scene.kind, "showcase");
-  assert.equal(at(0).scene.kind, "clock");
+  assert.equal(at(-5241).leaving, false);
+  assert.equal(at(-5240).leaving, true);
+  assert.equal(at(-5001).scene.kind, "showcase");
+  for (let step = 1; step <= 5; step++) {
+    const ms = (step - 6) * 1000;
+    assert.deepEqual(at(ms).scene, { kind: "clock", lights: step });
+    assert.deepEqual(at(ms + 999).scene, at(ms).scene);
+  }
+  assert.deepEqual(at(0).scene, { kind: "clock" });
   assert.equal(at(9999).scene.kind, "clock");
-  assert.deepEqual(at(10000).scene, at(-1).scene);
-  assert.deepEqual(at(14999).scene, at(-1).scene);
-  assert.deepEqual(at(15000).scene, { kind: "showcase", index: 1 });
+  assert.deepEqual(at(10000).scene, at(-5001).scene);
+  assert.deepEqual(at(19999).scene, at(-5001).scene);
+  assert.deepEqual(at(20000).scene, { kind: "showcase", index: 1 });
   assert.equal(displayAt({ ...state, mode: "showcase" }, games, hour).scene.kind, "showcase");
   assert.equal(displayAt({ ...state, watchingMatchId: "room" }, games, hour).scene.kind, "watch");
   assert.equal(displayAt({ ...state, endsAt: hour + 25 * minute }, games, hour).scene.kind, "clock");
+});
+test("日付をまたぐ時報も現在時刻に合わせ、手動・観戦・残り5分を優先する", () => {
+  const midnight = Date.parse("2026-09-02T00:00:00+09:00");
+  const now = midnight - 2100;
+  const state = { ...auto, endsAt: null };
+  assert.deepEqual(displayAt(state, games, now).scene, { kind: "clock", lights: 3 });
+  assert.equal(displayAt(state, games, midnight).clock, "00:00");
+  assert.deepEqual(displayAt({ ...state, mode: "clock" }, games, now).scene, { kind: "clock" });
+  assert.equal(displayAt({ ...state, watchingMatchId: "room" }, games, now).scene.kind, "watch");
+  assert.equal(displayAt({ ...state, endsAt: now + 5 * minute }, games, now).scene.kind, "countdown");
 });
 test("残り30分から候補と短時間作品を巡回し、5分以下では残り時間を優先する", () => {
   const at = (left: number) => displayAt(auto, games, end - left).scene;
