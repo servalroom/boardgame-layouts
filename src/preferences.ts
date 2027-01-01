@@ -20,9 +20,9 @@ function preferences<T>(key: string, schema: z.ZodType<T>) {
         return schema.parse({});
       }
     },
-    save(value: T) {
+    save(value: T, storage?: Pick<Storage, "setItem">) {
       try {
-        localStorage.setItem(key, JSON.stringify(schema.parse(value)));
+        (storage ?? localStorage).setItem(key, JSON.stringify(schema.parse(value)));
       } catch {
         // 保存できない環境でも、この画面の設定はそのまま使える。
       }

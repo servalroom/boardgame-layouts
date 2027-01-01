@@ -2,10 +2,18 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { displayPreferences, audioPreferences } from "../src/preferences.ts";
 
-test("時計・背景と音量・リピートを別々に復元する", () => {
-  const display = { digits: "bold", background: "tone" };
-  const audio = { volume: 0, repeat: "one" };
-  const storage = { getItem: (key: string) => JSON.stringify(key === "layouts.display" ? display : audio) };
+test("時計・背景と音量・リピートを別々に保存して復元する", () => {
+  const display = { digits: "bold", background: "tone" } as const;
+  const audio = { volume: 0, repeat: "one" } as const;
+  const values = new Map<string, string>();
+  const storage = {
+    getItem: (key: string) => values.get(key) ?? null,
+    setItem: (key: string, value: string) => values.set(key, value),
+  };
+  displayPreferences.save(display, storage);
+  audioPreferences.save(audio, storage);
+  assert.equal(values.get("layouts.display"), JSON.stringify(display));
+  assert.equal(values.get("layouts.audio"), JSON.stringify(audio));
   assert.deepEqual(displayPreferences.load(storage), display);
   assert.deepEqual(audioPreferences.load(storage), audio);
 });
@@ -23,4 +31,13 @@ test("不正な項目だけを初期値に戻し、保存領域が読めなく�
   ]) {
     assert.deepEqual(displayPreferences.load({ getItem }), { digits: "flip", background: "white" });
   }
+});
+test("保存領域に書き込めなくても設定変更を妨げない", () => {
+  const storage = {
+    setItem() {
+      throw new DOMException("容量不足", "QuotaExceededError");
+    },
+  };
+  assert.doesNotThrow(() => displayPreferences.save({ digits: "bold", background: "covers" }, storage));
+  assert.doesNotThrow(() => audioPreferences.save({ volume: 25, repeat: "one" }, storage));
 });
