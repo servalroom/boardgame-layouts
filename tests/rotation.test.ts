@@ -160,3 +160,26 @@ test("観戦中の終了通知が61秒遅れても発表し、初回取得で見
   send("A", 100);
   assert.equal(selected(), "B");
 });
+
+for (const mode of ["自動追跡", "先行通知", "先行通知後に再表示"]) {
+  test(`再戦時は同じ卓の QR 設定を引き継ぎ、登録後の変更を優先する（${mode}）`, (t) => {
+    const { show, sessions, send, room, read, selected } = setup(t);
+    sessions.get("B")?.end("終了");
+    show.toggle("A", false);
+    send("A", 100);
+    const rematch = { ...room("A"), matchId: "A2" };
+    if (mode !== "自動追跡") {
+      show.add(rematch);
+      if (mode === "先行通知後に再表示") show.toggle("A2", true);
+      show.add(rematch);
+    }
+    send("A", 100, "A2");
+    t.mock.timers.tick(60000);
+    sessions.get("A2")?.update({
+      checkedAt: Date.now(),
+      match: { ...rematch, gameRound: 2, version: 1, live: false, low: false, players: [] },
+    });
+    assert.equal(selected(), "A2");
+    assert.equal(read().watch?.showQR, mode === "先行通知後に再表示");
+  });
+}

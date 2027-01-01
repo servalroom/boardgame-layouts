@@ -92,8 +92,11 @@ export function createRotation(
     entry.stop();
   }
 
-  function add(room: Room, showQR = true) {
+  function add(room: Room, inheritedQR?: boolean) {
     if (entries.has(room.matchId)) return;
+    // 発表中に再戦通知が先着した場合も、同じ卓で直近に登録した対戦の設定を初期値にする。
+    const showQR =
+      inheritedQR ?? [...entries.values()].reverse().find((e) => e.room.roomId === room.roomId)?.showQR ?? true;
     const entry: Entry = { room, showQR, snapshot: null, seenActive: false, done: false, stop: () => {} };
     entries.set(room.matchId, entry);
     const subscribed = () => entries.get(room.matchId) === entry;
