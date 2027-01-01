@@ -38,7 +38,7 @@ export function parseMatch(target: Room, data: unknown) {
   return value.matchId === target.matchId && value.roomId === target.roomId ? value : null;
 }
 
-export const resultDuration = 20000;
+export const resultDuration = 60_000;
 export function resultRemaining(endedAt: number, now: number) {
   return Math.max(0, endedAt * 1000 + resultDuration - now);
 }
@@ -49,7 +49,7 @@ export function scoreRows(match: Match) {
   const rows = match.players.map((player, seat) => ({
     ...player,
     seat,
-    points: "points" in player ? player.points : null,
+    points: (match.live || match.endedAt) && "points" in player ? player.points : null,
   }));
   if (match.live || match.endedAt)
     rows.sort((a, b) => {
@@ -199,4 +199,28 @@ export function followMatch(
   void refresh();
   connect();
   return stop;
+}
+
+export const podiumDuration = 6000;
+export function scorePage(match: Match, now: number, join: boolean) {
+  const rows = scoreRows(match);
+  const elapsed = match.endedAt ? Math.max(0, now - match.endedAt * 1000) : null;
+  const podium = elapsed !== null && elapsed < podiumDuration;
+  const players = podium ? rows.filter((p) => p.winner) : rows;
+  const size = join || podium ? 4 : 8;
+  const pages = Math.max(1, Math.ceil(players.length / size));
+  // 発表後のページは再接続時も発表時刻を起点にする。
+  const duration = podium ? podiumDuration : resultDuration - podiumDuration;
+  const position = elapsed === null ? null : elapsed - (podium ? 0 : podiumDuration);
+  const page =
+    position === null
+      ? Math.floor(now / 10000) % pages
+      : Math.min(pages - 1, Math.floor((position * pages) / duration));
+  const nextDelay = position === null ? Infinity : Math.max(1, Math.ceil(((page + 1) * duration) / pages) - position);
+  return { podium, page, pages, nextDelay, players: players.slice(page * size, (page + 1) * size) };
+}
+
+export function countPoints(from: number, to: number, progress: number) {
+  if (progress >= 1) return to;
+  return Math.round(from + (to - from) * (1 - (1 - progress) ** 3));
 }
