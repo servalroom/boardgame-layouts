@@ -113,14 +113,11 @@ export function followMatch(
         const old = socket;
         socket = undefined;
         old?.close();
-        window.clearTimeout(retry);
         if (rematch && latest.nextMatchId && latest.nextMatchId !== target.matchId && resultOver(latest, now)) {
           stop();
           rematch({ ...target, matchId: latest.nextMatchId });
           return;
         }
-        // 発表後は対戦のソケットが閉じるため、同じ卓の次戦を GET で確認する。
-        retry = window.setTimeout(refresh, 5000);
       }
       update({ match: latest, checkedAt: now });
     } catch (error) {
@@ -136,6 +133,10 @@ export function followMatch(
         if (pending) {
           pending = false;
           void refresh();
+        } else if (latest?.endedAt && !stopped && navigator.onLine) {
+          // 発表後はソケットが閉じるため、一時的な取得失敗後も再戦を確認する。
+          window.clearTimeout(retry);
+          retry = window.setTimeout(refresh, 5000);
         }
       }
     }
