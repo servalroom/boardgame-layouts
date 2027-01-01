@@ -49,6 +49,7 @@ export function listenForWatchRequests(start: (room: Room) => void) {
     };
     ws.onclose = () => {
       if (socket !== ws) return;
+      cancel();
       socket = undefined;
       retry = window.setTimeout(connect, delay);
       delay = Math.min(delay * 2, 60000);
