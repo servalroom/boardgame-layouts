@@ -26,3 +26,11 @@ export async function readTitle(file: File) {
   }
   return file.name.replace(/\.(mp3|wav)$/i, "");
 }
+
+export function audioFiles(files: FileList | File[]) {
+  return Array.from(files).filter((file) => /\.(mp3|wav)$/i.test(file.name));
+}
+
+export function adjacentTrack(index: number, count: number, step: 1 | -1) {
+  return (index + step + count) % count;
+}

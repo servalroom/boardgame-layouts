@@ -7,6 +7,8 @@
     "build": "tsc && vite build"
   },
   "dependencies": {
+    "@fontsource/inter": "6.0.2",
+    "@fontsource/noto-sans-jp": "6.0.2",
     "music-metadata": "^13.11.0",
     "qrcode.react": "^4.2.0",
     "react": "^19.3.1",

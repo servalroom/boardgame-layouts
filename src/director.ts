@@ -111,3 +111,10 @@ export function displayAt(state: DirectorState, games: readonly Game[], now: num
     scene,
   };
 }
+
+export function remainingText(minutes: number) {
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  if (!hours) return `${minutes}分`;
+  return rest ? `${hours}時間${rest}分` : `${hours}時間`;
+}

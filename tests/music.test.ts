@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readTitle, timestamp, playback } from "../src/music.ts";
+import { audioFiles, adjacentTrack, readTitle, timestamp, playback } from "../src/music.ts";
 
 test("テレビにはタイトルと再生状態だけを渡す", () => {
   const audio = { src: "blob:local", currentTime: 69.5, duration: NaN, paused: true };
@@ -10,4 +10,15 @@ test("テレビにはタイトルと再生状態だけを渡す", () => {
 });
 test("タグを読めないときは最後の拡張子だけを外す", async () => {
   assert.equal(await readTitle(new File([], "sample.1.WAV")), "sample.1");
+});
+
+test("選択順を保ち、前後の曲へ両端から循環する", () => {
+  const files = ["a.WAV", "b.txt", "c.mp3"].map((name) => new File([], name));
+  assert.deepEqual(
+    audioFiles(files).map((f) => f.name),
+    ["a.WAV", "c.mp3"],
+  );
+  assert.equal(adjacentTrack(0, 2, -1), 1);
+  assert.equal(adjacentTrack(1, 2, 1), 0);
+  assert.equal(adjacentTrack(0, 1, -1), 0);
 });

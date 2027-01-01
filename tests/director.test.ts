@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { nextTickDelay, displayAt, endOfSession, type DirectorState } from "../src/director.ts";
+import { remainingText, nextTickDelay, displayAt, endOfSession, type DirectorState } from "../src/director.ts";
 
 const start = Date.parse("2026-09-01T15:00:00+09:00");
 const end = Date.parse("2026-09-01T19:00:00+09:00");
@@ -129,4 +129,15 @@ test("同じ作品の継続や観戦中に退場を始めず、自動の時計�
   assert.equal(nextTickDelay(state, start + 5000), 260);
   assert.equal(displayAt(state, games, start + 5260).leaving, true);
   assert.equal(displayAt(state, games, start + 5500).scene.kind, "suggestions");
+});
+
+test("残り時間は60分以上で時間と分に分ける", () => {
+  assert.deepEqual([0, 15, 59, 60, 61, 135].map(remainingText), [
+    "0分",
+    "15分",
+    "59分",
+    "1時間",
+    "1時間1分",
+    "2時間15分",
+  ]);
 });

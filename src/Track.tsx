@@ -1,3 +1,4 @@
+import { Icon } from "./Icon.tsx";
 import { createContext, useContext } from "react";
 import { timestamp, type Playback } from "./music.ts";
 
@@ -9,7 +10,9 @@ export function Track() {
   return (
     <div className="track">
       <div>
-        <span aria-hidden="true">{track.playing ? "♫" : "Ⅱ"}</span>
+        <span aria-hidden="true">
+          <Icon name={track.playing ? "note" : "pause"} />
+        </span>
         <b>{track.title}</b>
         <small>
           {timestamp(track.elapsed)} / {timestamp(track.duration)}

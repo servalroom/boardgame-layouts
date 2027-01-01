@@ -1,3 +1,4 @@
+import { Icon } from "./Icon.tsx";
 import type { SetStateAction } from "react";
 import type { Watch } from "./watch.ts";
 import { WatchControls } from "./WatchControls.tsx";
@@ -14,6 +15,8 @@ import { restoreControls, saveEndTime } from "./endTime.ts";
 import { endOfSession, japanTime } from "./director.ts";
 import { Screen } from "./Screen.tsx";
 import { broadcast, subscribe, initialState } from "./session.ts";
+import "@fontsource/noto-sans-jp/400.css";
+import "@fontsource/noto-sans-jp/700.css";
 import "./style.css";
 
 function Television({ id }: { id: string }) {
@@ -90,7 +93,7 @@ function Controls() {
           Boardgame Layouts
         </h1>
         <a href={`?tv=${id}`} target="venueTV" rel="noopener">
-          テレビ画面を開く ↗
+          テレビ画面を開く <Icon name="external" />
         </a>
       </div>
       <Workspace track={track}>
